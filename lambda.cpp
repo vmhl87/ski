@@ -387,20 +387,20 @@ term_t inner_reduce(term_t t) {
 }
 
 node_t outer_reduce(term_t t) {
-	if (t == NULL) return -1;
+	if (t == NULL) return nil;
 	else if (t->t == Application) {
 		node_t l = outer_reduce(t->left);
 		node_t r = outer_reduce(t->right);
-		if (l == -1 || r == -1) return -1;
+		if (l == nil || r == nil) return nil;
 		return new_node(l, r);
 
 	} else if (t->t == Comb) return new_node(t->d.Comb);
 	else if (t->t == Int) return new_node(t->d.Int);
-	else return -1;
+	else return nil;
 }
 
 node_t reduce(term_t t) {
-	if (t == NULL) return -1;
+	if (t == NULL) return nil;
 	term_t T = inner_reduce(t);
 	node_t res = outer_reduce(T);
 	cleanup(T);

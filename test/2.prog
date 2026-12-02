@@ -1,0 +1,83 @@
+let fix f = (\x -> f (\v -> x x v)) (\x -> f (\v -> x x v)) in
+
+let id x = x in
+let const a b = a in
+let compose f g x = f (g x) in
+let flip f a b = f b a in
+let twice f x = f (f x) in
+let plus1 n = n + 1 in
+let minus a b = a - b in
+let not b = if b then false else true in
+let and a b = if a then b else false in
+
+let pair a b s = s a b in
+let fst p = p const in
+let snd p = p (flip const) in
+
+let czero f x = x in
+let csucc n f x = f (n f x) in
+let cadd m n f x = m f (n f x) in
+let cmul m n f = m (n f) in
+let cexp m n = n m in
+let toInt n = n plus1 0 in
+let fromInt = fix (\self k -> if k == 0 then czero else csucc (self (k - 1))) in
+
+let nil c n = n in
+let cons h t c n = c h (t c n) in
+let foldr f z xs = xs f z in
+let map f = foldr (\h acc -> cons (f h) acc) nil in
+let filter p = foldr (\h acc -> if p h then cons h acc else acc) nil in
+let length = foldr (\_ acc -> acc + 1) 0 in
+let sum = foldr (\h acc -> h + acc) 0 in
+let all = foldr and true in
+let range = fix (\self a b -> if a == b then nil else cons a (self (a + 1) b)) in
+
+let evenOdd = fix (\self -> pair
+  (\n -> if n == 0 then true else snd self (n - 1))
+  (\n -> if n == 0 then false else fst self (n - 1))) in
+let isEven = fst evenOdd in
+let isOdd = snd evenOdd in
+
+let ack = fix (\self m n ->
+  if m == 0 then n + 1
+  else if n == 0 then self (m - 1) 1
+  else self (m - 1) (self m (n - 1))) in
+
+let fibIter = fix (\go k a b -> if k == 0 then a else go (k - 1) b (a + b)) in
+let fib n = fibIter n 0 1 in
+
+let sumTo = fix (\self n acc -> if n == 0 then acc else self (n - 1) (acc + n)) in
+let applyAll fs v = foldr (\f acc -> f acc) v fs in
+let square k = k * k in
+
+let rScope = (let x = 1 in let addX y = x + y in let x = 100 in addX x) in
+let rFib = fib 20 in
+let rAck = ack 2 3 in
+let rPow = toInt (cexp (fromInt 2) (fromInt 10)) in
+let rArith = toInt (cmul (cadd (fromInt 2) (fromInt 3)) (fromInt 4)) in
+let rTwice = twice twice twice plus1 0 in
+let rSumSq = sum (map square (filter isEven (range 1 21))) in
+let rAdders = applyAll (map (\k y -> y + k) (range 1 4)) 0 in
+let rLen = length (range 0 50) in
+let rDeep = sumTo 1000 0 in
+let rCombo = id const (compose plus1 (flip minus 10) 50) id in
+
+let checks =
+  cons (rScope == 101)
+  (cons (rFib == 6765)
+  (cons (rAck == 9)
+  (cons (rPow == 1024)
+  (cons (rArith == 20)
+  (cons (rTwice == 16)
+  (cons (rSumSq == 1540)
+  (cons (rAdders == 6)
+  (cons (rLen == 50)
+  (cons (rDeep == 500500)
+  (cons (rCombo == 41)
+  (cons (isOdd 77)
+  (cons (not (isEven 77))
+  nil)))))))))))) in
+
+let total = sum (cons rScope (cons rFib (cons rAck (cons rPow (cons rArith (cons rTwice (cons rSumSq (cons rAdders (cons rLen (cons rDeep (cons rCombo nil))))))))))) in
+
+if all checks then total else 0 - 1

@@ -1,0 +1,35 @@
+let id x = x in
+let const x y = x in
+let compose f g x = f (g x) in
+let flip f x y = f y x in
+let apply f x = f x in
+let add x y = x + y in
+let sub x y = x - y in
+let mul x y = x * y in
+let inc = add 1 in
+let double = mul 2 in
+let square x = x * x in
+let quad = compose double double in
+let add3 a b c = a + b + c in
+    let t1 = 2 + 3 * 4 - 5 in
+    let t2 = 100 - 30 - 20 - 5 in
+    let t3 = double 3 * inc 4 in
+    let t4 = let x = 10 in let x = x * 3 in x - 5 in
+    let t5 = let n = 3 in let f x = x + n in let n = 100 in f 1 in
+    let t6 = flip sub 3 10 in
+    let t7 = compose inc double 5 in
+    let t8 = (\f -> f (f 2)) square in
+    let t9 = 150 + 1 - 20 + 10 - 3 in
+    let t10 = (\f x -> f (f (f x))) inc 0 in
+    let t11 = (\a b c d -> a + b * c - d) 1 2 3 4 in
+    let t12 = quad 3 in
+    let t13 = const 7 (id double) in
+    let t14 = id double 21 in
+    let t15 = apply (\x -> x * 3) 7 in
+    let t16 = add3 1 2 3 in
+    let t17 = let g = add3 10 20 in g 30 in
+    let t18 = (\x -> x + 1 * 2) 3 in
+    let t19 = let _v1 = 4 in let f x = let y = x * x in y + _v1 in f 5 in
+    let t20 = compose square inc (sub 10 4) in
+    let t21 = let letter = 5 in let inner = letter * 2 in inner in
+t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16 + t17 + t18 + t19 + t20 + t21

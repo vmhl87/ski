@@ -22,38 +22,76 @@ enum symbol_t {
 };
 
 struct node {
-	int32_t left, right;
+	node *left, *right;
 	symbol_t s;
 	int32_t val;
+	bool reduced = false;
 };
 
-std::vector<node> node_cache;
-void clear_node_cache() { node_cache.clear(); }
+typedef node* node_t;
+node_t nil = NULL;
 
-typedef int32_t node_t;
+std::vector<node*> block_map;
+node *block = NULL;
+size_t fill = 0;
+
+#define balance_blocks \
+	if (block == NULL || fill == 16384) { \
+		block = new node[16384]; \
+		block_map.push_back(block); \
+		fill = 0; \
+	}
 
 node_t new_node(node_t left, node_t right) {
-	node_cache.push_back({ left, right, None, 0 });
-	return node_cache.size() - 1;
+	balance_blocks
+	block[fill++] = { left, right, None, 0 };
+	return block+fill-1;
 }
 
 node_t new_node(symbol_t sym) {
-	node_cache.push_back({ -1, -1, sym, 0 });
-	return node_cache.size() - 1;
+	balance_blocks
+	block[fill++] = { nil, nil, sym, 0 };
+	node_t ret = block+fill-1;
+	ret->reduced = true;
+	return ret;
 }
 
 node_t new_node(int32_t val) {
-	node_cache.push_back({ -1, -1, Integer, val });
-	return node_cache.size() - 1;
+	balance_blocks
+	block[fill++] = { nil, nil, Integer, val };
+	node_t ret = block+fill-1;
+	ret->reduced = true;
+	return ret;
 }
 
 node_t new_node(bool val) {
-	if (val) node_cache.push_back({ -1, -1, K, 0 });
-	else node_cache.push_back({
-		new_node(S), new_node(K),
-		None, 0,
-	});
-	return node_cache.size() - 1;
+	if (val) return new_node(K);
+	else {
+		node_t ret = new_node(new_node(S), new_node(K));
+		ret->reduced = true;
+		return ret;
+	}
+}
+
+node_t clone(node_t n) {
+	if (n->s == None) {
+		node_t ret = new_node(clone(n->left), clone(n->right));
+		ret->reduced = n->reduced;
+		return ret;
+	}
+
+	balance_blocks
+	std::memcpy(block+fill, n, sizeof(node));
+	return block+(fill++);
+}
+
+#undef balance_blocks
+
+void cleanup_nodes() {
+	for (node *block : block_map) free(block);
+	block_map.clear();
+	block = NULL;
+	fill = 0;
 }
 
 namespace PRINT_SKI {
@@ -78,18 +116,16 @@ namespace PRINT_SKI {
 	std::string print(node_t n);
 
 	std::string print_right(node_t n) {
-		if (n == -1) return "()";
-		node &N = node_cache[n];
-		if (N.s == None) return "(" + print(n) + ")";
+		if (n == nil) return "()";
+		if (n->s == None) return "(" + print(n) + ")";
 		else return print(n);
 	}
 
 	std::string print(node_t n) {
-		if (n == -1) return "()";
-		node &N = node_cache[n];
-		if (N.s == None) return print(N.left) + print_right(N.right);
-		else if (N.s == Integer) return "[" + std::to_string(N.val) + "]";
-		else return print(N.s);
+		if (n == nil) return "()";
+		if (n->s == None) return print(n->left) + print_right(n->right);
+		else if (n->s == Integer) return "[" + std::to_string(n->val) + "]";
+		else return print(n->s);
 	}
 };
 
@@ -144,7 +180,7 @@ namespace PARSE_SKI {
 
 	node_t ski_from_str(std::string str) {
 		std::vector<node_t> st;
-		node_t root = -1;
+		node_t root = nil;
 
 		size_t i = 0;
 
@@ -152,13 +188,13 @@ namespace PARSE_SKI {
 			if (str[i] == ' ') i++;
 			else if (str[i] == '(') {
 				i++;
-				if (root != -1) st.push_back(root);
-				root = -1;
+				if (root != nil) st.push_back(root);
+				root = nil;
 
 			} else if (str[i] == ')') {
 				i++;
 				if (st.size()) {
-					if (root == -1) return -1;
+					if (root == nil) return nil;
 					node_t right = root;
 					root = new_node(st.back(), right);
 					st.pop_back();
@@ -168,7 +204,7 @@ namespace PARSE_SKI {
 			} else if (str[i] == (#sym[0])) { \
 				i++; \
 				node_t next = new_node(sym); \
-				if (root == -1) root = next; \
+				if (root == nil) root = next; \
 				else { \
 					node_t left = root; \
 					root = new_node(left, next); \
@@ -184,7 +220,7 @@ namespace PARSE_SKI {
 				if (match(str, i, "[True]")) {
 					i += 6;
 					node_t next = new_node(true);
-					if (root == -1) root = next;
+					if (root == nil) root = next;
 					else {
 						node_t left = root;
 						root = new_node(left, next);
@@ -193,7 +229,16 @@ namespace PARSE_SKI {
 				} else if (match(str, i, "[False]")) {
 					i += 7;
 					node_t next = new_node(false);
-					if (root == -1) root = next;
+					if (root == nil) root = next;
+					else {
+						node_t left = root;
+						root = new_node(left, next);
+					}
+
+				} else if (match(str, i, "[-]")) {
+					i += 3;
+					node_t next = new_node(Minus);
+					if (root == nil) root = next;
 					else {
 						node_t left = root;
 						root = new_node(left, next);
@@ -206,7 +251,7 @@ namespace PARSE_SKI {
 						while (str[i] != ']') i++;
 						i++;
 						node_t next = new_node(val);
-						if (root == -1) root = next;
+						if (root == nil) root = next;
 						else {
 							node_t left = root;
 							root = new_node(left, next);
@@ -216,7 +261,7 @@ namespace PARSE_SKI {
 						symbol_t sym = None;
 
 						if (match(str, i, "[+]")) sym = Plus, i+=3;
-						else if (match(str, i, "[-]")) sym = Minus, i+=3;
+						//else if (match(str, i, "[-]")) sym = Minus, i+=3;
 						else if (match(str, i, "[*]")) sym = Times, i+=3;
 						else if (match(str, i, "[/]")) sym = Divide, i+=3;
 						else if (match(str, i, "[%]")) sym = Mod, i+=3;
@@ -229,7 +274,7 @@ namespace PARSE_SKI {
 						else { i++; continue; }
 
 						node_t next = new_node(sym);
-						if (root == -1) root = next;
+						if (root == nil) root = next;
 						else {
 							node_t left = root;
 							root = new_node(left, next);
@@ -240,7 +285,7 @@ namespace PARSE_SKI {
 			} else i++;
 		}
 
-		if (st.size()) return -1;
+		if (st.size()) return nil;
 
 		return root;
 	}
@@ -249,92 +294,59 @@ namespace PARSE_SKI {
 using namespace PARSE_SKI;
 
 node_t reduce(node_t n) {
-	if (n == -1) return -1;
+	if (n == nil) return nil;
+	if (n->s != None) return n;
 
-	std::vector<node_t> stack;
-	node_t p = n;
+#define REDUCE(x) if (!((x)->reduced)) (x) = reduce(x)
 
-#define get node_cache[stack.back()].right; stack.pop_back()
-#define join(z) \
-	if (stack.size()) node_cache[stack.back()].left = z; p = z; done = false
-#define P node_cache[p]
+	REDUCE(n->left);
 
-	while (true) {
-		if (p == -1) break;
-		while (P.s == None) stack.push_back(p), p = P.left;
-		bool done = true;
+	if (n->left->s == I) {
+		node_t ret = n->right;
+		return ret->reduced ? ret : reduce(ret);
+	}
 
-		switch (P.s) {
-			case S:
-				if (stack.size() >= 3) {
-					node_t x = get;
-					node_t y = get;
-					node_t z = get;
+	if (n->left->s == None) {
+		if (n->left->left->s == K) {
+			node_t ret = n->left->right;
+			return ret->reduced ? ret : reduce(ret);
+		}
 
-					node_t next = new_node(new_node(x, z), new_node(y, z));
-					join(next);
-				}
-				break;
-
-			case K:
-				if (stack.size() >= 2) {
-					node_t x = get;
-					node_t y = get;
-
-					join(x);
-				}
-				break;
-
-			case I:
-				if (stack.size() >= 1) {
-					node_t x = get;
-					join(x);
-				}
-				break;
+		if (n->left->left->s == None && n->left->left->left->s == S) {
+			node_t x = n->left->left->right;
+			node_t y = n->left->right;
+			node_t z = n->right;
+			return reduce(new_node(new_node(x, z), new_node(y, z)));
+		}
 
 #define OP(sym, oper) \
-			case sym : \
-				if (stack.size() >= 2) { \
-					node_t x = node_cache[stack[stack.size()-1]].right; \
-					node_t y = node_cache[stack[stack.size()-2]].right; \
-					if (node_cache[x].s == None) x = reduce(x); \
-					if (node_cache[y].s == None) y = reduce(y); \
-					if (node_cache[x].s == Integer && \
-						node_cache[y].s == Integer) { \
-						stack.pop_back(); \
-						stack.pop_back(); \
-						node_t next = new_node(node_cache[x].val oper \
-								node_cache[y].val); \
-						join(next); \
-					} \
-				} \
-				break;
+		if (n->left->left->s == sym) { \
+			REDUCE(n->left->right); \
+			REDUCE(n->right); \
+			if (n->left->right->s == Integer && n->right->s == Integer) { \
+				return new_node(n->left->right->val oper n->right->val); \
+			} \
+		}
 
-			OP(Plus, +)
-			OP(Minus, -)
-			OP(Times, *)
-			OP(Divide, /)
-			OP(Mod, %)
+		OP(Plus, +)
+		OP(Minus, -)
+		OP(Times, *)
+		OP(Divide, /)
+		OP(Mod, %)
 
-			OP(Less, <)
-			OP(LessEq, <=)
-			OP(Equal, ==)
-			OP(NotEq, !=)
-			OP(GreaterEq, >=)
-			OP(Greater, >)
+		OP(Less, <)
+		OP(LessEq, <=)
+		OP(Equal, ==)
+		OP(NotEq, !=)
+		OP(GreaterEq, >=)
+		OP(Greater, >)
 
 #undef OP
 
-			default:
-				break;
-		}
-
-		if (done) break;
 	}
 
-#undef get
-#undef join
-#undef set
+#undef REDUCE
 
-	return stack.size() ? stack[0] : p;
+	n->reduced = true;
+	return n;
 }
