@@ -1,3 +1,3 @@
-simple:
-	g++ ski-simple.cpp -o ski-simple -O2
-	./ski-simple
+all:
+	g++ main.cpp -o run -O2
+	./run

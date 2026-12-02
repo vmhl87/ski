@@ -356,7 +356,6 @@ node_t inner_reduce(node_t n) {
 		n->right = inner_reduce(n->right); \
 		if (n->left->right->s == Integer && n->right->s == Integer) { \
 			int res = n->left->right->d.Integer op n->right->d.Integer; \
-			cleanup_once(n); \
 			return new node(res); \
 		} \
 	}
@@ -375,7 +374,6 @@ node_t inner_reduce(node_t n) {
 		n->right = inner_reduce(n->right); \
 		if (n->left->right->s == Integer && n->right->s == Integer) { \
 			bool res = n->left->right->d.Integer op n->right->d.Integer; \
-			cleanup_once(n); \
 			return new node(res); \
 		} \
 	}
