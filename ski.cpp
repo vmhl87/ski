@@ -289,47 +289,47 @@ namespace PARSE_SKI {
 
 using namespace PARSE_SKI;
 
-void reduce(node_t n) {
-	if (n == nil) return;
-	if (n->s != None) return;
+node_t reduce(node_t n) {
+	if (n == nil) return n;
+	if (n->reduced) return n;
 
-#define REDUCE(x) if (!x->reduced) reduce(x)
-
-	REDUCE(n->left);
+	reduce(n->left);
 
 	if (n->left->s == I) {
-		node_t ret = n->right;
-		REDUCE(ret);
+		node_t ret = reduce(n->right);
 		std::memcpy(n, ret, sizeof(node));
-		return;
+		return n;
 	}
 
 	if (n->left->s == None) {
 		if (n->left->left->s == K) {
-			node_t ret = n->left->right;
-			REDUCE(ret);
+			node_t ret = reduce(n->left->right);
 			std::memcpy(n, ret, sizeof(node));
-			return;
+			return n;
 		}
 
 		if (n->left->left->s == None && n->left->left->left->s == S) {
 			node_t x = n->left->left->right;
 			node_t y = n->left->right;
 			node_t z = n->right;
-			node_t ret = new_node(new_node(x, z), new_node(y, z));
-			reduce(ret);
+
+			node_t ret = reduce(new_node(
+				x->s == None && x->left->s == K ? x->right : new_node(x, z),
+				y->s == None && y->left->s == K ? y->right : new_node(y, z)
+			));
+
 			std::memcpy(n, ret, sizeof(node));
-			return;
+			return n;
 		}
 
 #define OP(sym, oper) \
 		if (n->left->left->s == sym) { \
-			REDUCE(n->left->right); \
-			REDUCE(n->right); \
+			reduce(n->left->right); \
+			reduce(n->right); \
 			if (n->left->right->s == Integer && n->right->s == Integer) { \
 				node_t ret = new_node(n->left->right->val oper n->right->val); \
 				std::memcpy(n, ret, sizeof(node)); \
-				return; \
+				return n; \
 			} \
 		}
 
@@ -346,10 +346,10 @@ void reduce(node_t n) {
 		OP(GreaterEq, >=)
 		OP(Greater, >)
 
-#undef REDUCE
 #undef OP
 
 	}
 
 	n->reduced = true;
+	return n;
 }

@@ -17,24 +17,20 @@ void demo() {
 			"(Li.(Lj.[<] j 2 (1) ([*] j (i ([-] j 1)))))");
 		node_t fact = reduce(fact_lam);
 
-		std::cout << " Y = " << print(Y_lam) << " -> " << print(Y) << '\n';
-		std::cout << " fact = " << print(fact_lam) << " -> "
-			<< print(fact) << "\n\n";
+		std::cout << " Y = " << print(Y_lam) << " -> " << print(Y) << '\n'
+		<< " fact = " << print(fact_lam) << " -> " << print(fact) << "\n\n";
 
-		node_t yf4 = new_node(new_node(clone(Y), clone(fact)), new_node(4));
-		reduce(yf4);
+		std::cout << " Y fact 4 = "
+		<< print(reduce(new_node(new_node(clone(Y), clone(fact)), new_node(4))))
+		<< '\n';
 
-		std::cout << " Y fact 4 = "<< print(yf4) << '\n';
+		std::cout << " Y fact 8 = "
+		<< print(reduce(new_node(new_node(clone(Y), clone(fact)), new_node(8))))
+		<< '\n';
 
-		node_t yf8 = new_node(new_node(clone(Y), clone(fact)), new_node(8));
-		reduce(yf8);
-
-		std::cout << " Y fact 8 = "<< print(yf8) << '\n';
-
-		node_t yf10 = new_node(new_node(clone(Y), clone(fact)), new_node(10));
-		reduce(yf10);
-
-		std::cout << " Y fact 10 = "<< print(yf10) << "\n\n";
+		std::cout << " Y fact 10 = "
+		<< print(reduce(new_node(new_node(clone(Y), clone(fact)), new_node(10))))
+		<< "\n\n";
 
 		cleanup(Y_lam);
 		cleanup(fact_lam);
@@ -51,44 +47,36 @@ void demo() {
 			"(Li.(Lj.[<] j 2 (1) ([+] (i ([-] j 1)) (i ([-] j 2)))))");
 		node_t fib = reduce(fib_lam);
 
-		std::cout << " Y = " << print(Y_lam) << " -> " << print(Y) << '\n';
-		std::cout << " fib = " << print(fib_lam) << " -> "
-			<< print(fib) << "\n\n";
+		std::cout << " Y = " << print(Y_lam) << " -> " << print(Y) << '\n'
+		<< " fib = " << print(fib_lam) << " -> " << print(fib) << "\n\n";
 
-		node_t yf0 = new_node(new_node(clone(Y), clone(fib)), new_node(0));
-		reduce(yf0);
+		std::cout << " Y fib 0 = "
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(0))))
+		<< '\n';
 
-		std::cout << " Y fib 0 = "<< print(yf0) << '\n';
+		std::cout << " Y fib 1 = "
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(1))))
+		<< '\n';
 
-		node_t yf1 = new_node(new_node(clone(Y), clone(fib)), new_node(1));
-		reduce(yf1);
+		std::cout << " Y fib 2 = "
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(2))))
+		<< '\n';
 
-		std::cout << " Y fib 1 = "<< print(yf1) << '\n';
+		std::cout << " Y fib 3 = "
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(3))))
+		<< '\n';
 
-		node_t yf2 = new_node(new_node(clone(Y), clone(fib)), new_node(2));
-		reduce(yf2);
+		std::cout << " Y fib 4 = "
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(4))))
+		<< '\n';
 
-		std::cout << " Y fib 2 = "<< print(yf2) << '\n';
+		std::cout << " Y fib 6 = "
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(6))))
+		<< '\n';
 
-		node_t yf3 = new_node(new_node(clone(Y), clone(fib)), new_node(3));
-		reduce(yf3);
-
-		std::cout << " Y fib 3 = "<< print(yf3) << '\n';
-
-		node_t yf4 = new_node(new_node(clone(Y), clone(fib)), new_node(4));
-		reduce(yf4);
-
-		std::cout << " Y fib 4 = "<< print(yf4) << '\n';
-
-		node_t yf6 = new_node(new_node(clone(Y), clone(fib)), new_node(6));
-		reduce(yf6);
-
-		std::cout << " Y fib 6 = "<< print(yf6) << '\n';
-
-		node_t yf10 = new_node(new_node(clone(Y), clone(fib)), new_node(10));
-		reduce(yf10);
-
-		std::cout << " Y fib 10 = "<< print(yf10) << '\n';
+		std::cout << " Y fib 10 = "
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(10))))
+		<< '\n';
 
 		cleanup(Y_lam);
 		cleanup(fib_lam);
@@ -175,8 +163,7 @@ int main(int argc, char **argv) {
 		term_t expr_lam = lambda_from_str(s);
 		node_t expr = reduce(expr_lam);
 		std::cout << print(expr) << " -> "; std::flush(std::cout);
-		reduce(expr);
-		std::cout << print(expr) << '\n';
+		std::cout << print(reduce(expr)) << '\n';
 		cleanup(expr_lam);
 		cleanup_nodes();
 	}
