@@ -2,6 +2,7 @@
 #include <cstring>
 #include <string>
 #include <chrono>
+#include <ranges>
 
 #include "ski.cpp"
 #include "lambda.cpp"
@@ -152,19 +153,45 @@ int main(int argc, char **argv) {
 		return 0;
 	}
 
+	std::vector<std::pair<std::string, node_t>> context;
+
 	while (true) {
 		std::cout << "> "; std::flush(std::cout);
 		std::string s; std::getline(std::cin, s);
-		if (s == "exit" || s == "") break;
+
+		if (s == "exit" || s == "") {
+			std::cout << '\n';
+			break;
+		}
+
 		if (s == "demo") {
 			demo();
 			return 0;
 		}
+
+		if (s.starts_with("let ") && is_alpha(s[4])) {
+			size_t idx = 5;
+			while (idx < s.length() && is_alphanumeric(s[idx])) idx++;
+
+			if (idx <= s.length()-2 && s[idx] == ' ' && s[idx+1] == '=') {
+				std::string varname = s.substr(4, idx-4);
+				term_t expr_lam = lambda_from_str(s.substr(idx+2));
+				std::cout << varname << " = " << print(expr_lam) << "\n\n";
+				for (const auto& [v, e] : context) expr_lam = new term(v, expr_lam);
+				node_t expr = reduce(expr_lam);
+				for (const auto& [v, e] : context | std::views::reverse) expr = new_node(expr, e);
+				context.push_back({ varname, reduce(expr) });
+				continue;
+			}
+		}
+
 		term_t expr_lam = lambda_from_str(s);
+
+		for (const auto& [v, e] : context) expr_lam = new term(v, expr_lam);
 		node_t expr = reduce(expr_lam);
+		for (const auto& [v, e] : context | std::views::reverse) expr = new_node(expr, clone(e));
+
 		std::cout << print(expr) << " -> "; std::flush(std::cout);
-		std::cout << print(reduce(expr)) << '\n';
-		cleanup(expr_lam);
-		cleanup_nodes();
+		std::cout << print(reduce(expr)) << "\n\n";
 	}
 }
