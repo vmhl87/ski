@@ -179,7 +179,8 @@ int main(int argc, char **argv) {
 				std::cout << varname << " = " << print(expr_lam) << "\n\n";
 				for (const auto& [v, e] : context) expr_lam = new term(v, expr_lam);
 				node_t expr = reduce(expr_lam);
-				for (const auto& [v, e] : context | std::views::reverse) expr = new_node(expr, e);
+				for (const auto& [v, e] : context | std::views::reverse)
+					expr = new_node(expr, clone(e));
 				context.push_back({ varname, reduce(expr) });
 				continue;
 			}
