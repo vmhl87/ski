@@ -25,7 +25,7 @@ struct node {
 	node *left, *right;
 	symbol_t s;
 	int32_t val;
-	bool reduced = false;
+	bool reduced;
 };
 
 typedef node* node_t;
@@ -44,24 +44,20 @@ size_t fill = 0;
 
 node_t new_node(node_t left, node_t right) {
 	balance_blocks
-	block[fill++] = { left, right, None, 0 };
+	block[fill++] = { left, right, None, 0, false };
 	return block+fill-1;
 }
 
 node_t new_node(symbol_t sym) {
 	balance_blocks
-	block[fill++] = { nil, nil, sym, 0 };
-	node_t ret = block+fill-1;
-	ret->reduced = true;
-	return ret;
+	block[fill++] = { nil, nil, sym, 0, true };
+	return block+fill-1;
 }
 
 node_t new_node(int32_t val) {
 	balance_blocks
-	block[fill++] = { nil, nil, Integer, val };
-	node_t ret = block+fill-1;
-	ret->reduced = true;
-	return ret;
+	block[fill++] = { nil, nil, Integer, val, true };
+	return block+fill-1;
 }
 
 node_t new_node(bool val) {
@@ -293,30 +289,37 @@ namespace PARSE_SKI {
 
 using namespace PARSE_SKI;
 
-node_t reduce(node_t n) {
-	if (n == nil) return nil;
-	if (n->s != None) return n;
+void reduce(node_t n) {
+	if (n == nil) return;
+	if (n->s != None) return;
 
-#define REDUCE(x) if (!((x)->reduced)) (x) = reduce(x)
+#define REDUCE(x) if (!x->reduced) reduce(x)
 
 	REDUCE(n->left);
 
 	if (n->left->s == I) {
 		node_t ret = n->right;
-		return ret->reduced ? ret : reduce(ret);
+		REDUCE(ret);
+		std::memcpy(n, ret, sizeof(node));
+		return;
 	}
 
 	if (n->left->s == None) {
 		if (n->left->left->s == K) {
 			node_t ret = n->left->right;
-			return ret->reduced ? ret : reduce(ret);
+			REDUCE(ret);
+			std::memcpy(n, ret, sizeof(node));
+			return;
 		}
 
 		if (n->left->left->s == None && n->left->left->left->s == S) {
 			node_t x = n->left->left->right;
 			node_t y = n->left->right;
 			node_t z = n->right;
-			return reduce(new_node(new_node(x, z), new_node(y, z)));
+			node_t ret = new_node(new_node(x, z), new_node(y, z));
+			reduce(ret);
+			std::memcpy(n, ret, sizeof(node));
+			return;
 		}
 
 #define OP(sym, oper) \
@@ -324,7 +327,9 @@ node_t reduce(node_t n) {
 			REDUCE(n->left->right); \
 			REDUCE(n->right); \
 			if (n->left->right->s == Integer && n->right->s == Integer) { \
-				return new_node(n->left->right->val oper n->right->val); \
+				node_t ret = new_node(n->left->right->val oper n->right->val); \
+				std::memcpy(n, ret, sizeof(node)); \
+				return; \
 			} \
 		}
 
@@ -341,12 +346,10 @@ node_t reduce(node_t n) {
 		OP(GreaterEq, >=)
 		OP(Greater, >)
 
+#undef REDUCE
 #undef OP
 
 	}
 
-#undef REDUCE
-
 	n->reduced = true;
-	return n;
 }

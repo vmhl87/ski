@@ -10,30 +10,33 @@ void demo() {
 	std::cout << "\nFactorial:\n";
 
 	{
-		term_t Z_lam = lambda_from_str("(Lf.(Lx.f(Lv.x x v))(Lx.f(Lv.x x v)))");
-		node_t Z = reduce(Z_lam);
+		term_t Y_lam = lambda_from_str("(Lf.(Lx.f(x x))(Lx.f(x x)))");
+		node_t Y = reduce(Y_lam);
 
 		term_t fact_lam = lambda_from_str(
 			"(Li.(Lj.[<] j 2 (1) ([*] j (i ([-] j 1)))))");
 		node_t fact = reduce(fact_lam);
 
-		std::cout << " Z = " << print(Z_lam) << " -> " << print(Z) << '\n';
+		std::cout << " Y = " << print(Y_lam) << " -> " << print(Y) << '\n';
 		std::cout << " fact = " << print(fact_lam) << " -> "
-			<< print(fact) << '\n';
+			<< print(fact) << "\n\n";
 
-		std::cout << " Z fact 4 = "<< print(reduce(
-			new_node(new_node(clone(Z), clone(fact)), new_node(4))
-		)) << '\n';
+		node_t yf4 = new_node(new_node(clone(Y), clone(fact)), new_node(4));
+		reduce(yf4);
 
-		std::cout << " Z fact 8 = "<< print(reduce(
-			new_node(new_node(clone(Z), clone(fact)), new_node(8))
-		)) << '\n';
+		std::cout << " Y fact 4 = "<< print(yf4) << '\n';
 
-		std::cout << " Z fact 10 = "<< print(reduce(
-			new_node(new_node(clone(Z), clone(fact)), new_node(10))
-		)) << "\n\n";
+		node_t yf8 = new_node(new_node(clone(Y), clone(fact)), new_node(8));
+		reduce(yf8);
 
-		cleanup(Z_lam);
+		std::cout << " Y fact 8 = "<< print(yf8) << '\n';
+
+		node_t yf10 = new_node(new_node(clone(Y), clone(fact)), new_node(10));
+		reduce(yf10);
+
+		std::cout << " Y fact 10 = "<< print(yf10) << "\n\n";
+
+		cleanup(Y_lam);
 		cleanup(fact_lam);
 		cleanup_nodes();
 	};
@@ -41,46 +44,53 @@ void demo() {
 	std::cout << "Fibonacci Numbers:\n";
 
 	{
-		term_t Z_lam = lambda_from_str("(Lf.(Lx.f(Lv.x x v))(Lx.f(Lv.x x v)))");
-		node_t Z = reduce(Z_lam);
+		term_t Y_lam = lambda_from_str("(Lf.(Lx.f(x x))(Lx.f(x x)))");
+		node_t Y = reduce(Y_lam);
 
 		term_t fib_lam = lambda_from_str(
 			"(Li.(Lj.[<] j 2 (1) ([+] (i ([-] j 1)) (i ([-] j 2)))))");
 		node_t fib = reduce(fib_lam);
 
-		std::cout << " Z = " << print(Z_lam) << " -> " << print(Z) << '\n';
+		std::cout << " Y = " << print(Y_lam) << " -> " << print(Y) << '\n';
 		std::cout << " fib = " << print(fib_lam) << " -> "
-			<< print(fib) << '\n';
+			<< print(fib) << "\n\n";
 
-		std::cout << " Z fib 0 = "<< print(reduce(
-			new_node(new_node(clone(Z), clone(fib)), new_node(0))
-		)) << '\n';
+		node_t yf0 = new_node(new_node(clone(Y), clone(fib)), new_node(0));
+		reduce(yf0);
 
-		std::cout << " Z fib 1 = "<< print(reduce(
-			new_node(new_node(clone(Z), clone(fib)), new_node(1))
-		)) << '\n';
+		std::cout << " Y fib 0 = "<< print(yf0) << '\n';
 
-		std::cout << " Z fib 2 = "<< print(reduce(
-			new_node(new_node(clone(Z), clone(fib)), new_node(2))
-		)) << '\n';
+		node_t yf1 = new_node(new_node(clone(Y), clone(fib)), new_node(1));
+		reduce(yf1);
 
-		std::cout << " Z fib 3 = "<< print(reduce(
-			new_node(new_node(clone(Z), clone(fib)), new_node(3))
-		)) << '\n';
+		std::cout << " Y fib 1 = "<< print(yf1) << '\n';
 
-		std::cout << " Z fib 4 = "<< print(reduce(
-			new_node(new_node(clone(Z), clone(fib)), new_node(4))
-		)) << '\n';
+		node_t yf2 = new_node(new_node(clone(Y), clone(fib)), new_node(2));
+		reduce(yf2);
 
-		std::cout << " Z fib 6 = "<< print(reduce(
-			new_node(new_node(clone(Z), clone(fib)), new_node(6))
-		)) << '\n';
+		std::cout << " Y fib 2 = "<< print(yf2) << '\n';
 
-		std::cout << " Z fib 10 = "<< print(reduce(
-			new_node(new_node(clone(Z), clone(fib)), new_node(10))
-		)) << '\n';
+		node_t yf3 = new_node(new_node(clone(Y), clone(fib)), new_node(3));
+		reduce(yf3);
 
-		cleanup(Z_lam);
+		std::cout << " Y fib 3 = "<< print(yf3) << '\n';
+
+		node_t yf4 = new_node(new_node(clone(Y), clone(fib)), new_node(4));
+		reduce(yf4);
+
+		std::cout << " Y fib 4 = "<< print(yf4) << '\n';
+
+		node_t yf6 = new_node(new_node(clone(Y), clone(fib)), new_node(6));
+		reduce(yf6);
+
+		std::cout << " Y fib 6 = "<< print(yf6) << '\n';
+
+		node_t yf10 = new_node(new_node(clone(Y), clone(fib)), new_node(10));
+		reduce(yf10);
+
+		std::cout << " Y fib 10 = "<< print(yf10) << '\n';
+
+		cleanup(Y_lam);
 		cleanup(fib_lam);
 		cleanup_nodes();
 	};
@@ -92,7 +102,7 @@ int main(int argc, char **argv) {
 		auto t1 = std::chrono::steady_clock::now();
 		node_t expr = ski_from_str(s);
 		auto t2 = std::chrono::steady_clock::now();
-		expr = reduce(expr);
+		reduce(expr);
 		auto t3 = std::chrono::steady_clock::now();
 		std::cout << print(expr) << '\n';
 
@@ -122,8 +132,10 @@ int main(int argc, char **argv) {
 		auto t2 = std::chrono::steady_clock::now();
 		node_t expr = reduce(expr_lam);
 		auto t3 = std::chrono::steady_clock::now();
-		expr = reduce(expr);
+		cleanup(expr_lam);
 		auto t4 = std::chrono::steady_clock::now();
+		reduce(expr);
+		auto t5 = std::chrono::steady_clock::now();
 		std::cout << print(expr) << '\n';
 
 		{
@@ -142,18 +154,18 @@ int main(int argc, char **argv) {
 		};
 		{
 			auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
-				t4 - t3).count();
+				t5 - t4).count();
 			auto ms = std::chrono::duration<double, std::milli>(
-				t4 - t3).count();
+				t5 - t4).count();
 			std::cout << "reduce: " << ns << " (" << ms << " ms)\n";
 		};
 
-		cleanup(expr_lam);
 		cleanup_nodes();
 		return 0;
 	}
 
 	while (true) {
+		std::cout << "> "; std::flush(std::cout);
 		std::string s; std::getline(std::cin, s);
 		if (s == "exit" || s == "") break;
 		if (s == "demo") {
@@ -163,7 +175,7 @@ int main(int argc, char **argv) {
 		term_t expr_lam = lambda_from_str(s);
 		node_t expr = reduce(expr_lam);
 		std::cout << print(expr) << " -> "; std::flush(std::cout);
-		expr = reduce(expr);
+		reduce(expr);
 		std::cout << print(expr) << '\n';
 		cleanup(expr_lam);
 		cleanup_nodes();
