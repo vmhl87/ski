@@ -178,8 +178,10 @@ int main(int argc, char **argv) {
 				std::erase_if(context,
 						[varname](auto x) { return x.first == varname; });
 				term_t expr_lam = lambda_from_str(s.substr(idx+2));
-				std::cout << at_index(varname) << " = " << print(expr_lam) << "\n\n";
-				for (const auto& [v, e] : context) expr_lam = new term(v, expr_lam);
+				std::cout << at_index(varname) << " = " << print(expr_lam)
+				<< "\n\n";
+				for (const auto& [v, e] : context)
+					expr_lam = new term(v, expr_lam);
 				node_t expr = reduce(expr_lam);
 				if (expr != NULL)
 					for (const auto& [v, e] : context | std::views::reverse)
@@ -196,8 +198,9 @@ int main(int argc, char **argv) {
 
 		node_t expr = reduce(expr_lam);
 
-		if (expr != NULL) for (const auto& [v, e] : context | std::views::reverse)
-			if (uses_var(expr_lam, v)) expr = new_node(expr, clone(e));
+		if (expr != NULL)
+			for (const auto& [v, e] : context | std::views::reverse)
+				if (uses_var(expr_lam, v)) expr = new_node(expr, clone(e));
 
 		std::cout << print(expr) << " -> "; std::flush(std::cout);
 		std::cout << print(reduce(expr)) << "\n\n";
