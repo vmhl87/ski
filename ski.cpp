@@ -43,6 +43,7 @@ size_t fill = 0;
 	}
 
 node_t new_node(node_t left, node_t right) {
+	if (left == NULL || right == NULL) return NULL;
 	balance_blocks
 	block[fill++] = { left, right, None, 0, false };
 	return block+fill-1;
@@ -128,6 +129,10 @@ namespace PRINT_SKI {
 using namespace PRINT_SKI;
 
 namespace PARSE_SKI {
+	bool is_whitespace(char c) {
+		return c == ' ';
+	}
+
 	bool is_alpha(char c) {
 		return ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z');
 	}

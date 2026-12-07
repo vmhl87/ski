@@ -1,5 +1,6 @@
 #include <vector>
 #include <string>
+#include <span>
 #include <map>
 
 enum lambda_term_type {
@@ -66,12 +67,6 @@ struct term {
 		d.Comb = s;
 	}
 
-	term(std::string arg, term *body) {
-		t = Function;
-		left = new term(arg);
-		right = body;
-	}
-
 	term(string_index_t arg, term *body) {
 		t = Function;
 		left = new term(arg);
@@ -89,20 +84,23 @@ typedef term* term_t;
 
 std::string print(term_t n);
 
-std::string print_right(term_t n) {
-	if (n->t == Application) return "(" + print(n) + ")";
-	else return print(n);
-}
-
 std::string print(term_t n) {
-	if (n == NULL) return "()";
-	else if (n->t == Function)
-		return "(L" + print(n->left) + "." + print(n->right) + ")";
+	if (n->t == Application) {
+		std::string ret;
+		if (n->left->t == Function) ret += "(";
+		ret += print(n->left);
+		if (n->left->t == Function) ret += ")";
+		if (n->right->t != Function && n->right->t != Application) ret += " ";
+		if (n->right->t == Function || n->right->t == Application) ret += "(";
+		ret += print(n->right);
+		if (n->right->t == Function || n->right->t == Application) ret += ")";
+		return ret;
+	}
+
+	else if (n->t == Function) return print(n->left) + "." + print(n->right);
 	else if (n->t == Var) return at_index(n->d.Var);
 	else if (n->t == Int) return std::to_string(n->d.Int);
 	else if (n->t == Comb) return print(n->d.Comb);
-	else if (n->t == Application)
-		return print(n->left) + " " + print_right(n->right);
 	else return "{??}";
 }
 
@@ -122,7 +120,7 @@ term_t clone(term_t n) {
 		string_index_t idx = n->left->d.Var;
 		term_t r = clone(n->right);
 		if (r == NULL) return NULL;
-		return new term(at_index(idx), r);
+		return new term(idx, r);
 	}
 	return NULL;
 }
@@ -133,182 +131,273 @@ void cleanup(term_t n) {
 	else cleanup(n->left), cleanup(n->right), free(n);
 }
 
-enum lambda_parse_node_t {
-	StrNode,
-	IntNode,
-	ArgNode,
-	ParenNode,
+enum lambda_token_t {
+	NoneTok,
+	LeftTok,
+	RightTok,
+	CombTok,
+	IntTok,
+	NegIntTok,
+	StrTok,
+	VarTok,
+	ArgTok,
 };
 
-struct lambda_parse_node_data {
-	std::string Str;
-	std::string Arg;
+struct lambda_token {
+	lambda_token_t t;
+	std::string str;
+	string_index_t Str;
+	symbol_t Comb;
 	int Int;
 };
 
-struct lambda_parse_node {
-	std::vector<lambda_parse_node*> nodes;
-	lambda_parse_node_t type;
-	lambda_parse_node_data content;
-
-	lambda_parse_node() {
-		type = ParenNode;
-	}
-
-	lambda_parse_node(std::string str) {
-		content.Str = str;
-		type = StrNode;
-	}
-
-	lambda_parse_node(std::string str, int x) {
-		content.Arg = str;
-		type = ArgNode;
-	}
-
-	lambda_parse_node(int i) {
-		content.Int = i;
-		type = IntNode;
-	}
-
-	void add_node(lambda_parse_node *node) {
-		nodes.push_back(node);
-	}
-};
-
-void cleanup(lambda_parse_node *n) {
-	if (n == NULL) return;
-	for (lambda_parse_node *m : n->nodes) cleanup(m);
-	free(n);
+lambda_token copy(lambda_token tok) {
+	lambda_token res;
+	res.t = tok.t;
+	res.Str = tok.Str;
+	res.Comb = tok.Comb;
+	res.Int = tok.Int;
+	return res;
 }
 
-term_t parse(lambda_parse_node *n) {
-	if (n->type == ParenNode) {
-		term_t root = NULL;
-
-		if (n->nodes.size() == 0) return NULL;
-		if (n->nodes[0]->type == ArgNode) {
-			if (n->nodes.size() == 1) return NULL;
-			std::string name = n->nodes[0]->content.Arg;
-			n->nodes.erase(n->nodes.begin());
-			if (n->nodes[0]->type == ArgNode) return NULL;
-			term_t res = parse(n);
-			if (res == NULL) return NULL;
-			return new term(name, res);
-		}
-
-		for (lambda_parse_node *m : n->nodes) {
-			if (m->type != StrNode && m->type != IntNode &&
-					m->type != ParenNode) return NULL;
-			term_t res = parse(m);
-			if (res == NULL) return NULL;
-			if (root == NULL) root = res;
-			else root = new term(root, res);
-		}
-
-		return root;
-
-	} else if (n->type == StrNode) {
-		for (int i=0; i<static_cast<int>(END); i++) {
-			symbol_t I = static_cast<symbol_t>(i);
-			if (n->content.Str == print(I)) {
-				return new term(I);
-			}
-		}
-
-		return new term(n->content.Str);
-
-	} else if (n->type == IntNode) {
-		return new term(n->content.Int);
-
-	} else return NULL;
+std::string print(lambda_token tok) {
+	if (tok.t == LeftTok) return "( ";
+	if (tok.t == RightTok) return ") ";
+	if (tok.t == CombTok) return print(tok.Comb) + " ";
+	if (tok.t == IntTok) return std::to_string(tok.Int) + " ";
+	if (tok.t == VarTok) return at_index(tok.Str) + " ";
+	if (tok.t == ArgTok) return at_index(tok.Str) + ". ";
+	return "{??}";
 }
 
-term_t lambda_from_str(std::string Str) {
-	std::vector<lambda_parse_node*> st;
-	lambda_parse_node *root = new lambda_parse_node();
+std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
+	std::vector<lambda_token> tokens;
+	std::vector<lambda_token> empty;
 	std::string str = Str + ' ';
 
-	size_t i=0;
-	while (i < str.length()) {
-		char c = str[i];
+	lambda_token token;
+	token.t = NoneTok;
+	token.str = "";
 
-		if (c == '(') {
-			st.push_back(root);
-			root = new lambda_parse_node();
-			i++;
+	for (char c : str) {
+		switch (token.t) {
+			case NoneTok:
+				if (is_whitespace(c)) break;
+				else if (c == '(') {
+					token.t = LeftTok;
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else if (c == ')') {
+					token.t = RightTok;
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else if (c == '[') {
+					token.t = CombTok;
+					token.str = "[";
+					break;
+				} else if (c == '-') {
+					token.t = NegIntTok;
+					token.Int = 0;
+					break;
+				} else if (is_numeric(c)) {
+					token.t = IntTok;
+					token.Int = c-'0';
+					break;
+				} else if (is_alpha(c)) {
+					token.t = StrTok;
+					token.str = std::string(1, c);
+					break;
+				} else return empty; // invalid token start
 
-		} else if (c == ')') {
-			if (st.size() == 0) return NULL;
-			if (root->nodes.size() == 0) return NULL;
-			lambda_parse_node *old = root;
-			root = st.back();
-			st.pop_back();
-			root->add_node(old);
-			i++;
-
-		} else if (c == 'L') {
-			size_t j = i+2;
-			if (i+1 >= str.length() || !is_alpha(str[i+1])) return NULL;
-			while (j < str.length() && is_alphanumeric(str[j])) j++;
-			if (j >= str.length() || str[j] != '.') return NULL;
-			root->add_node(new lambda_parse_node(str.substr(i+1, j-i-1), 0));
-			i = j+1;
-
-		} else if (c == '-' && i+1 < str.length() && is_numeric(str[i+1])) {
-			size_t j = i+1;
-			int base = 0;
-			while (j < str.length() && is_numeric(str[j]))
-				base = 10*base + str[j]-'0', j++;
-			if (j >= str.length() ||
-					(str[j] != ' ' && str[j] != ')' && str[j] != '('))
-				return NULL;
-			root->add_node(new lambda_parse_node(-base));
-			i = j;
-
-		} else if (is_numeric(c)) {
-			size_t j = i;
-			int base = 0;
-			while (j < str.length() && is_numeric(str[j]))
-				base = 10*base + str[j]-'0', j++;
-			if (j >= str.length() ||
-					(str[j] != ' ' && str[j] != ')' && str[j] != '('))
-				return NULL;
-			root->add_node(new lambda_parse_node(base));
-			i = j;
-
-		} else {
-			bool is_combinator = false;
-
-			for (int j=0; j<static_cast<int>(END); j++) {
-				std::string J = print(static_cast<symbol_t>(j));
-				if (match_2(str, i, J)) {
-					root->add_node(new lambda_parse_node(J));
-					i += J.length();
-					is_combinator = true;
+			case CombTok:
+				if (is_whitespace(c)) return empty; // missing ] in combinator token
+				else if (c == ']') {
+					token.str += ']';
+					token.Comb = None;
+					for (int j=0; j<static_cast<int>(END); j++) {
+						std::string J = print(static_cast<symbol_t>(j));
+						if (token.str == J) token.Comb = static_cast<symbol_t>(j);
+					}
+					if (token.Comb == None) return empty; // invalid combinator
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					token.str = "";
+					break;
+				} else {
+					token.str += c;
 					break;
 				}
-			}
 
-			if (!is_combinator) {
-				if (is_alpha(c)) {
-					size_t j = i+1;
-					while (j < str.length() && is_alphanumeric(str[j])) j++;
-					if (j >= str.length() ||
-							(str[j] != ' ' && str[j] != ')' && str[j] != '('))
-						return NULL;
-					root->add_node(new lambda_parse_node(str.substr(i, j-i)));
-					i = j;
+			case IntTok:
+				if (is_numeric(c)) {
+					token.Int = token.Int*10 + c-'0';
+					break;
+				} else if (c == '(') {
+					tokens.push_back(copy(token));
+					token.t = LeftTok;
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else if (c == ')') {
+					tokens.push_back(copy(token));
+					token.t = RightTok;
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else if (is_whitespace(c)) {
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else return empty; // invalid character in integer token
 
-				} else i++;
-			}
+			case NegIntTok:
+				if (is_numeric(c)) {
+					token.Int = token.Int*10 + c-'0';
+					break;
+				} else if (c == '(') {
+					token.Int *= -1;
+					tokens.push_back(copy(token));
+					token.t = LeftTok;
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else if (c == ')') {
+					token.Int *= -1;
+					tokens.push_back(copy(token));
+					token.t = RightTok;
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else if (is_whitespace(c)) {
+					token.Int *= -1;
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else return empty; // invalid character in integer token
+
+			case StrTok:
+				if (is_alphanumeric(c)) {
+					token.str += c;
+					break;
+				} else if (c == '.') {
+					token.t = ArgTok;
+					if (token.str == "S") return empty; // invalid lambda argument name (SKI)
+					if (token.str == "K") return empty; // invalid lambda argument name (SKI)
+					if (token.str == "I") return empty; // invalid lambda argument name (SKI)
+					token.Str = index_of(token.str);
+					token.str = "";
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else if (c == '(') {
+					token.t = VarTok;
+					if (token.str == "S") token.str = "", token.t = CombTok, token.Comb = S;
+					if (token.str == "K") token.str = "", token.t = CombTok, token.Comb = K;
+					if (token.str == "I") token.str = "", token.t = CombTok, token.Comb = I;
+					token.Str = index_of(token.str);
+					token.str = "";
+					tokens.push_back(copy(token));
+					token.t = LeftTok;
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else if (c == ')') {
+					token.t = VarTok;
+					if (token.str == "S") token.str = "", token.t = CombTok, token.Comb = S;
+					if (token.str == "K") token.str = "", token.t = CombTok, token.Comb = K;
+					if (token.str == "I") token.str = "", token.t = CombTok, token.Comb = I;
+					token.Str = index_of(token.str);
+					token.str = "";
+					tokens.push_back(copy(token));
+					token.t = RightTok;
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else if (is_whitespace(c)) {
+					token.t = VarTok;
+					if (token.str == "S") token.str = "", token.t = CombTok, token.Comb = S;
+					if (token.str == "K") token.str = "", token.t = CombTok, token.Comb = K;
+					if (token.str == "I") token.str = "", token.t = CombTok, token.Comb = I;
+					token.Str = index_of(token.str);
+					token.str = "";
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else return empty; // invalid character in string token
 		}
 	}
 
-	if (st.size()) return NULL;
+	return tokens;
+}
 
-	term_t res = parse(root);
-	cleanup(root);
-	return res;
+/*
+	terms = nil | term terms
+	term = ( terms ) | arg terms | var | comb | int
+*/
+
+struct lambda_parse_res {
+	bool parsed;
+	term_t res;
+	std::span<lambda_token> rem;
+};
+
+lambda_parse_res parse_lambda_terms(std::span<lambda_token> tokens);
+
+lambda_parse_res parse_lambda_term(std::span<lambda_token> tokens) {
+	if (tokens.size() == 0) return { false, NULL, tokens };
+	
+	if (tokens[0].t == LeftTok) {
+		size_t idx = 1, depth = 1;
+		while (idx < tokens.size() && depth > 0) {
+			if (tokens[idx].t == LeftTok) depth++;
+			if (tokens[idx].t == RightTok) depth--;
+			if (depth > 0) idx++;
+		}
+
+		if (idx < tokens.size() && depth == 0) {
+			lambda_parse_res inner_terms = parse_lambda_terms(tokens.subspan(1, idx-1));
+			if (!inner_terms.parsed) return { false, NULL, tokens };
+			return { true, inner_terms.res, tokens.subspan(idx+1) };
+		} else return { false, NULL, tokens };
+	}
+
+	if (tokens[0].t == ArgTok) {
+		lambda_parse_res body_terms = parse_lambda_terms(tokens.subspan(1));
+		if (!body_terms.parsed) return { false, NULL, tokens };
+		return { true, new term(tokens[0].Str, body_terms.res), body_terms.rem };
+	}
+
+	if (tokens[0].t == VarTok) return { true, new term(tokens[0].Str), tokens.subspan(1) };
+
+	if (tokens[0].t == IntTok) return { true, new term(tokens[0].Int), tokens.subspan(1) };
+
+	if (tokens[0].t == CombTok) return { true, new term(tokens[0].Comb), tokens.subspan(1) };
+
+	return { false, NULL, tokens };
+}
+
+lambda_parse_res parse_lambda_terms(std::span<lambda_token> tokens) {
+	term_t res = NULL;
+
+	while (tokens.size() > 0) {
+		lambda_parse_res next_term = parse_lambda_term(tokens);
+		if (!next_term.parsed) return { false, NULL, tokens };
+		if (next_term.res == NULL) return { false, NULL, tokens };
+		if (res == NULL) res = next_term.res;
+		else res = new term(res, next_term.res);
+
+		tokens = next_term.rem;
+	}
+
+	return { true, res, tokens };
+}
+
+term_t lambda_from_str(std::string str) {
+	std::vector<lambda_token> tokens = lambda_tokenize_str(str);
+	lambda_parse_res parsed = parse_lambda_terms(std::span(tokens));
+	return parsed.parsed ? parsed.res : NULL;
 }
 
 bool uses_var(term_t t, string_index_t var) {

@@ -11,11 +11,11 @@ void demo() {
 	std::cout << "\nFactorial:\n";
 
 	{
-		term_t Y_lam = lambda_from_str("(Lf.(Lx.f(x x))(Lx.f(x x)))");
+		term_t Y_lam = lambda_from_str("f. (x.f(x x)) (x.f(x x))");
 		node_t Y = reduce(Y_lam);
 
 		term_t fact_lam = lambda_from_str(
-			"(Li.(Lj.[<] j 2 (1) ([*] j (i ([-] j 1)))))");
+			"fact. (x.[<] x 2 (1) ([*] x (fact ([-] x 1))))");
 		node_t fact = reduce(fact_lam);
 
 		std::cout << " Y = " << print(Y_lam) << " -> " << print(Y) << '\n'
@@ -41,11 +41,11 @@ void demo() {
 	std::cout << "Fibonacci Numbers:\n";
 
 	{
-		term_t Y_lam = lambda_from_str("(Lf.(Lx.f(x x))(Lx.f(x x)))");
+		term_t Y_lam = lambda_from_str("f. (x.f(x x)) (x.f(x x))");
 		node_t Y = reduce(Y_lam);
 
 		term_t fib_lam = lambda_from_str(
-			"(Li.(Lj.[<] j 2 (1) ([+] (i ([-] j 1)) (i ([-] j 2)))))");
+			"fib. (x.[<] x 2 (1) ([+] (fib ([-] x 1)) (fib ([-] x 2))))");
 		node_t fib = reduce(fib_lam);
 
 		std::cout << " Y = " << print(Y_lam) << " -> " << print(Y) << '\n'
@@ -153,7 +153,7 @@ int main(int argc, char **argv) {
 		return 0;
 	}
 
-	std::vector<std::pair<std::string, node_t>> context;
+	std::vector<std::pair<string_index_t, node_t>> context;
 
 	while (true) {
 		std::cout << "> "; std::flush(std::cout);
@@ -174,12 +174,12 @@ int main(int argc, char **argv) {
 			while (idx < s.length() && is_alphanumeric(s[idx])) idx++;
 
 			if (idx <= s.length()-2 && s[idx] == ' ' && s[idx+1] == '=') {
-				std::string varname = s.substr(4, idx-4);
+				string_index_t varname = index_of(s.substr(4, idx-4));
 				term_t expr_lam = lambda_from_str(s.substr(idx+2));
-				std::cout << varname << " = " << print(expr_lam) << "\n\n";
+				std::cout << at_index(varname) << " = " << print(expr_lam) << "\n\n";
 				for (const auto& [v, e] : context) expr_lam = new term(v, expr_lam);
 				node_t expr = reduce(expr_lam);
-				for (const auto& [v, e] : context | std::views::reverse)
+				if (expr != NULL) for (const auto& [v, e] : context | std::views::reverse)
 					expr = new_node(expr, clone(e));
 				context.push_back({ varname, reduce(expr) });
 				continue;
@@ -188,9 +188,12 @@ int main(int argc, char **argv) {
 
 		term_t expr_lam = lambda_from_str(s);
 
+		std::cout << "expr: " << print(expr_lam) << '\n';
+
 		for (const auto& [v, e] : context) expr_lam = new term(v, expr_lam);
 		node_t expr = reduce(expr_lam);
-		for (const auto& [v, e] : context | std::views::reverse) expr = new_node(expr, clone(e));
+		if (expr != NULL) for (const auto& [v, e] : context | std::views::reverse)
+			expr = new_node(expr, clone(e));
 
 		std::cout << print(expr) << " -> "; std::flush(std::cout);
 		std::cout << print(reduce(expr)) << "\n\n";
