@@ -188,14 +188,13 @@ int main(int argc, char **argv) {
 
 		term_t expr_lam = lambda_from_str(s);
 
-		std::cout << "expr: " << print(expr_lam) << '\n';
-
 		for (const auto& [v, e] : context) expr_lam = new term(v, expr_lam);
 		node_t expr = reduce(expr_lam);
+		std::cout << print(expr) << " -> "; std::flush(std::cout);
+
 		if (expr != NULL) for (const auto& [v, e] : context | std::views::reverse)
 			expr = new_node(expr, clone(e));
 
-		std::cout << print(expr) << " -> "; std::flush(std::cout);
 		std::cout << print(reduce(expr)) << "\n\n";
 	}
 }
