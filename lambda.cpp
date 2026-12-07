@@ -85,6 +85,7 @@ typedef term* term_t;
 std::string print(term_t n);
 
 std::string print(term_t n) {
+	if (n == NULL) return "()";
 	if (n->t == Application) {
 		std::string ret;
 		if (n->left->t == Function) ret += "(";
@@ -368,6 +369,7 @@ lambda_parse_res parse_lambda_term(std::span<lambda_token> tokens) {
 			lambda_parse_res inner_terms =
 				parse_lambda_terms(tokens.subspan(1, idx-1));
 			if (!inner_terms.parsed) return { false, NULL, tokens };
+			else if (inner_terms.res == NULL) return { false, NULL, tokens };
 			return { true, inner_terms.res, tokens.subspan(idx+1) };
 		} else return { false, NULL, tokens };
 	}
