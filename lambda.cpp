@@ -210,6 +210,8 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 					token.t = StrTok;
 					token.str = std::string(1, c);
 					break;
+				} else if (c == '\\') {
+					token.t = ArgTok;
 				} else return empty; // invalid token start
 
 			case CombTok:
@@ -340,6 +342,13 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 					token.t = NoneTok;
 					break;
 				} else return empty; // invalid character in string token
+
+			case ArgTok: 
+				if (is_alpha(c)) {
+					token.t = StrTok;
+					token.str = std::string(1, c);
+					break;
+				} else return empty; // invalid starting token for argument
 		}
 	}
 
