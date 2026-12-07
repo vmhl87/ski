@@ -332,11 +332,6 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 	return tokens;
 }
 
-/*
-	terms = nil | term terms
-	term = ( terms ) | arg terms | var | comb | int
-*/
-
 struct lambda_parse_res {
 	bool parsed;
 	term_t res;

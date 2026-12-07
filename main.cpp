@@ -175,12 +175,15 @@ int main(int argc, char **argv) {
 
 			if (idx <= s.length()-2 && s[idx] == ' ' && s[idx+1] == '=') {
 				string_index_t varname = index_of(s.substr(4, idx-4));
+				std::erase_if(context,
+						[varname](auto x) { return x.first == varname; });
 				term_t expr_lam = lambda_from_str(s.substr(idx+2));
 				std::cout << at_index(varname) << " = " << print(expr_lam) << "\n\n";
 				for (const auto& [v, e] : context) expr_lam = new term(v, expr_lam);
 				node_t expr = reduce(expr_lam);
-				if (expr != NULL) for (const auto& [v, e] : context | std::views::reverse)
-					expr = new_node(expr, clone(e));
+				if (expr != NULL)
+					for (const auto& [v, e] : context | std::views::reverse)
+						expr = new_node(expr, clone(e));
 				context.push_back({ varname, reduce(expr) });
 				continue;
 			}
@@ -188,13 +191,15 @@ int main(int argc, char **argv) {
 
 		term_t expr_lam = lambda_from_str(s);
 
-		for (const auto& [v, e] : context) expr_lam = new term(v, expr_lam);
+		for (const auto& [v, e] : context) if (uses_var(expr_lam, v))
+			expr_lam = new term(v, expr_lam);
+
 		node_t expr = reduce(expr_lam);
-		std::cout << print(expr) << " -> "; std::flush(std::cout);
 
 		if (expr != NULL) for (const auto& [v, e] : context | std::views::reverse)
-			expr = new_node(expr, clone(e));
+			if (uses_var(expr_lam, v)) expr = new_node(expr, clone(e));
 
+		std::cout << print(expr) << " -> "; std::flush(std::cout);
 		std::cout << print(reduce(expr)) << "\n\n";
 	}
 }
