@@ -194,8 +194,9 @@ int main(int argc, char **argv) {
 
 		term_t expr_lam = lambda_from_str(s);
 
-		for (const auto& [v, e] : context) if (uses_var(expr_lam, v))
-			expr_lam = new term(v, expr_lam);
+		if (expr_lam != NULL)
+			for (const auto& [v, e] : context) if (uses_var(expr_lam, v))
+				expr_lam = new term(v, expr_lam);
 
 		node_t expr = reduce(expr_lam);
 

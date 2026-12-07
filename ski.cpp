@@ -64,7 +64,7 @@ node_t new_node(int32_t val) {
 node_t new_node(bool val) {
 	if (val) return new_node(K);
 	else {
-		node_t ret = new_node(new_node(S), new_node(K));
+		node_t ret = new_node(new_node(K), new_node(I));
 		ret->reduced = true;
 		return ret;
 	}
