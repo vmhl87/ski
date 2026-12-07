@@ -161,16 +161,6 @@ lambda_token copy(lambda_token tok) {
 	return res;
 }
 
-std::string print(lambda_token tok) {
-	if (tok.t == LeftTok) return "( ";
-	if (tok.t == RightTok) return ") ";
-	if (tok.t == CombTok) return print(tok.Comb) + " ";
-	if (tok.t == IntTok) return std::to_string(tok.Int) + " ";
-	if (tok.t == VarTok) return at_index(tok.Str) + " ";
-	if (tok.t == ArgTok) return at_index(tok.Str) + ". ";
-	return "{??}";
-}
-
 std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 	std::vector<lambda_token> tokens;
 	std::vector<lambda_token> empty;
