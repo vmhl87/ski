@@ -172,6 +172,15 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 
 	for (char c : str) {
 		switch (token.t) {
+			case LeftTok:
+				return empty; // should be unreachable
+
+			case RightTok:
+				return empty; // should be unreachable
+
+			case VarTok:
+				return empty; // should be unreachable
+
 			case NoneTok:
 				if (is_whitespace(c)) break;
 				else if (c == '(') {
@@ -334,7 +343,8 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 				} else return empty; // invalid character in string token
 
 			case ArgTok: 
-				if (is_alpha(c)) {
+				if (token.str.length() != 0) return empty; // unreachable
+				else if (is_alpha(c)) {
 					token.t = StrTok;
 					token.str = std::string(1, c);
 					break;
