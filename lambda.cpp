@@ -211,6 +211,7 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 					break;
 				} else if (c == '\\') {
 					token.t = ArgTok;
+					break;
 				} else return empty; // invalid token start
 
 			case CombTok:
@@ -343,8 +344,7 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 				} else return empty; // invalid character in string token
 
 			case ArgTok: 
-				if (token.str.length() != 0) return empty; // unreachable
-				else if (is_alpha(c)) {
+				if (is_alpha(c) && token.str.length() == 0) {
 					token.t = StrTok;
 					token.str = std::string(1, c);
 					break;
