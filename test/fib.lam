@@ -1,0 +1,1 @@
+(mod.rec. (fib.x. fib x 1 1) (rec fib.a.b.c. ([==] a 0) b (fib ([-] a 1) c ([%] ([+] b c) mod)))) 1000000007 (f.(x.f(x x))(x.f(x x))) 100000
