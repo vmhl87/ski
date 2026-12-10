@@ -7,6 +7,123 @@
 #include "ski.cpp"
 #include "lambda.cpp"
 
+#include <termios.h>
+#include <unistd.h>
+
+struct TerminalRawMode {
+    termios orig_termios;
+
+    TerminalRawMode() {
+        tcgetattr(STDIN_FILENO, &orig_termios);
+        termios raw = orig_termios;
+
+        raw.c_lflag &= ~(ICANON | ECHO);
+
+        raw.c_cc[VMIN] = 1;
+        raw.c_cc[VTIME] = 0;
+
+        tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    }
+
+    ~TerminalRawMode() {
+        tcsetattr(STDIN_FILENO, TCSANOW, &orig_termios);
+    }
+};
+
+std::string getline_interactive(std::string prompt) {
+	std::string ret;
+	int pos = 0;
+
+	std::cout << prompt;
+	std::flush(std::cout);
+
+	char c;
+	bool vim = false;
+
+    while (std::cin.get(c)) {
+		if (c == 0x04) {
+			std::cout << '\n';
+			return "__EOF__";
+		}
+
+		if (c == '\n') {
+			std::cout << '\n';
+			return ret;
+		}
+
+		for (int i=0; i<pos; i++) std::cout << '\b';
+		std::cout << ret;
+		for (int i=0; i<ret.length(); i++) std::cout << "\b \b";
+
+		if (vim) {
+			if (c == 'i') {
+				vim = false;
+			} else if (c == 'a') {
+				if (pos < ret.size()) ++pos;
+				vim = false;
+			} else if (c == '0') {
+				pos = 0;
+			} else if (c == '$') {
+				pos = ret.length();
+			} else if (c == 'h') {
+				if (pos > 0) --pos;
+			} else if (c == 'l') {
+				if (pos < ret.size()) ++pos;
+			} else if (c == 'j') {
+				pos = ret.length();
+			} else if (c == 'k') {
+				pos = 0;
+			} else if (c == '\n') {
+				std::cout << '\n';
+				return ret;
+			}
+		} else if (c == 0x7F || c == 0x08) {
+			if (pos) --pos, ret.erase(pos, 1);
+		} else if (c == 0x1B) {
+			std::cout << ret;
+			for (int i=0; i<ret.length(); i++) std::cout << '\b';
+			for (int i=0; i<pos; i++) std::cout << ret[i];
+			std::flush(std::cout);
+
+			if (!std::cin.get(c)) return "";
+
+			for (int i=0; i<pos; i++) std::cout << '\b';
+			std::cout << ret;
+			for (int i=0; i<ret.length(); i++) std::cout << "\b \b";
+
+			if (c == '[') {
+				if (!std::cin.get(c)) return "";
+				if (c == 'D') {
+					if (pos > 0) --pos;
+				} else if (c == 'C') {
+					if (pos < ret.size()) ++pos;
+				} else if (c == 'A') pos = 0;
+				else if (c == 'B') pos = ret.length();
+			} else if (c == 'h') {
+				vim = true;
+				if (pos > 0) --pos;
+			} else if (c == 'l') {
+				vim = true;
+				if (pos < ret.size()) ++pos;
+			} else if (c == 'j') {
+				vim = true;
+				pos = ret.length();
+			} else if (c == 'k') {
+				vim = true;
+				pos = 0;
+			}
+
+		} else ret.insert(pos, 1, c), ++pos;
+
+		std::cout << ret;
+		for (int i=0; i<ret.length(); i++) std::cout << '\b';
+		for (int i=0; i<pos; i++) std::cout << ret[i];
+		std::flush(std::cout);
+    }
+
+	return "";
+}
+
 void demo() {
 	std::cout << "\nFactorial:\n";
 
@@ -86,6 +203,8 @@ void demo() {
 }
 
 int main(int argc, char **argv) {
+	TerminalRawMode raw_mode;
+
 	if (argc == 2 && std::strcmp(argv[1], "-ski") == 0) {
 		std::string s; std::getline(std::cin, s);
 		auto t1 = std::chrono::steady_clock::now();
@@ -156,14 +275,10 @@ int main(int argc, char **argv) {
 	std::vector<std::pair<string_index_t, node_t>> context;
 
 	while (true) {
-		std::cout << "> "; std::flush(std::cout);
-		std::string s; std::getline(std::cin, s);
+		std::string s = getline_interactive("> ");
 
-		if (s == "exit" || s == "") {
-			std::cout << '\n';
-			break;
-		}
-
+		if (s == "__EOF__") break;
+		if (s == "exit") break;
 		if (s == "demo") {
 			demo();
 			return 0;
