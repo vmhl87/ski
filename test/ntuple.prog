@@ -1,6 +1,0 @@
-let pair = a.b.c. c a b
-let first = p. p K
-let second = p. p (K I)
-let rec = f. (x.f(x x)) (x.f(x x))
-let ntuple = (ntuple.n. ntuple (pair n (rec K)) n) (rec ntuple.res.n.a. (next. ([==] n 1) next (b. ntuple next ([-] n 1) b)) (pair (first res) (pair a (second res))))
-let nth = (nth.a.n. nth (second a) ([+] ([-] (first a) n) 1)) (rec nth.a.n. ([==] n 1) (first a) (nth (second a) ([-] n 1)))

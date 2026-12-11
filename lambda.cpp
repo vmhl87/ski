@@ -299,7 +299,7 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 					tokens.push_back(copy(token));
 					token.t = NoneTok;
 					break;
-				} else if (c == '(') {
+				} else if (c == '(' || c == ')' || is_whitespace(c)) {
 					token.t = VarTok;
 					if (token.str == "S")
 						token.str = "", token.t = CombTok, token.Comb = S;
@@ -310,36 +310,13 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 					token.Str = index_of(token.str);
 					token.str = "";
 					tokens.push_back(copy(token));
-					token.t = LeftTok;
-					tokens.push_back(copy(token));
-					token.t = NoneTok;
-					break;
-				} else if (c == ')') {
-					token.t = VarTok;
-					if (token.str == "S")
-						token.str = "", token.t = CombTok, token.Comb = S;
-					if (token.str == "K")
-						token.str = "", token.t = CombTok, token.Comb = K;
-					if (token.str == "I")
-						token.str = "", token.t = CombTok, token.Comb = I;
-					token.Str = index_of(token.str);
-					token.str = "";
-					tokens.push_back(copy(token));
-					token.t = RightTok;
-					tokens.push_back(copy(token));
-					token.t = NoneTok;
-					break;
-				} else if (is_whitespace(c)) {
-					token.t = VarTok;
-					if (token.str == "S")
-						token.str = "", token.t = CombTok, token.Comb = S;
-					if (token.str == "K")
-						token.str = "", token.t = CombTok, token.Comb = K;
-					if (token.str == "I")
-						token.str = "", token.t = CombTok, token.Comb = I;
-					token.Str = index_of(token.str);
-					token.str = "";
-					tokens.push_back(copy(token));
+					if (c == '(') {
+						token.t = LeftTok;
+						tokens.push_back(copy(token));
+					} else if (c == ')') {
+						token.t = RightTok;
+						tokens.push_back(copy(token));
+					}
 					token.t = NoneTok;
 					break;
 				} else return empty; // invalid character in string token
@@ -476,10 +453,8 @@ term_t inner_reduce(term_t t) {
 			return res.first ? res.second : new term(new term(K), body);
 			
 		} else if (t->right->t == Application) {
-			term_t T = t->right;
-
-			term_t left = inner_reduce(T->left);
-			term_t right = inner_reduce(T->right);
+			term_t left = inner_reduce(t->right->left);
+			term_t right = inner_reduce(t->right->right);
 
 			auto l = factor_arg(arg, left);
 			auto r = factor_arg(arg, right);

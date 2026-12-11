@@ -229,7 +229,6 @@ int main(int argc, char **argv) {
 			std::cout << "reduce: " << ns << " (" << ms << " ms)\n";
 		};
 
-		cleanup_nodes();
 		return 0;
 	}
 
@@ -268,7 +267,14 @@ int main(int argc, char **argv) {
 			std::cout << "reduce: " << ns << " (" << ms << " ms)\n";
 		};
 
-		cleanup_nodes();
+		return 0;
+	}
+
+	if (argc == 2 && std::strcmp(argv[1], "-low") == 0) {
+		std::string s; std::getline(std::cin, s);
+		term_t expr_lam = lambda_from_str(s);
+		node_t expr = reduce(expr_lam);
+		std::cout << print(expr) << '\n';
 		return 0;
 	}
 
