@@ -301,15 +301,13 @@ node_t reduce(node_t n) {
 	reduce(n->left);
 
 	if (n->left->s == I) {
-		node_t ret = reduce(n->right);
-		std::memcpy(n, ret, sizeof(node));
+		std::memcpy(n, reduce(n->right), sizeof(node));
 		return n;
 	}
 
 	if (n->left->s == None) {
 		if (n->left->left->s == K) {
-			node_t ret = reduce(n->left->right);
-			std::memcpy(n, ret, sizeof(node));
+			std::memcpy(n, reduce(n->left->right), sizeof(node));
 			return n;
 		}
 
@@ -318,12 +316,11 @@ node_t reduce(node_t n) {
 			node_t y = n->left->right;
 			node_t z = n->right;
 
-			node_t ret = reduce(new_node(
+			std::memcpy(n, reduce(new_node(
 				x->s == None && x->left->s == K ? x->right : new_node(x, z),
 				y->s == None && y->left->s == K ? y->right : new_node(y, z)
-			));
+			)), sizeof(node));
 
-			std::memcpy(n, ret, sizeof(node));
 			return n;
 		}
 
@@ -332,8 +329,9 @@ node_t reduce(node_t n) {
 			reduce(n->left->right); \
 			reduce(n->right); \
 			if (n->left->right->s == Integer && n->right->s == Integer) { \
-				node_t ret = new_node(n->left->right->val oper n->right->val); \
-				std::memcpy(n, ret, sizeof(node)); \
+				std::memcpy(n, \
+					new_node(n->left->right->val oper n->right->val), \
+					sizeof(node)); \
 				return n; \
 			} \
 		}

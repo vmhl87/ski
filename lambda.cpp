@@ -38,6 +38,7 @@ struct term {
 	lambda_term_type t;
 	term *left, *right;
 	lambda_term_data d;
+	bool reduced;
 
 	term(std::string str) {
 		t = Var;
@@ -423,6 +424,7 @@ term_t lambda_from_str(std::string str) {
 	return parsed.parsed ? parsed.res : NULL;
 }
 
+// deprecated
 bool uses_var(term_t t, string_index_t var) {
 	if (t == NULL) return false;
 	if (t->t == Int) return false;
@@ -434,6 +436,34 @@ bool uses_var(term_t t, string_index_t var) {
 	return false;
 }
 
+std::pair<bool, term_t> factor_arg(string_index_t arg, term_t t) {
+	if (t->t == Application) {
+		auto l = factor_arg(arg, t->left);
+		auto r = factor_arg(arg, t->right);
+
+		if (!l.first && !r.first) return { false, NULL };
+
+		if (t->right->t == Var && t->right->d.Var == arg && !l.first)
+			return { true, t->left };
+
+		return {
+			true,
+			new term(new term(new term(S),
+					l.first ? l.second : new term(new term(K), t->left)
+				),
+				r.second ? r.second : new term(new term(K), t->right)
+			)
+		};
+
+	} else if (t->t == Var) {
+		if (t->d.Var == arg) return { true, new term(I) };
+		return { false, NULL };
+
+	} else if (t->t == Int) return { false, NULL };
+	else if (t->t == Comb) return { false, NULL };
+	else return { false, NULL };
+}
+
 term_t inner_reduce(term_t t) {
 	if (t->t == Function) {
 		if (t->left == NULL || t->left->t != Var) return NULL;
@@ -442,37 +472,29 @@ term_t inner_reduce(term_t t) {
 
 		if (t->right->t == Function) {
 			term_t body = inner_reduce(t->right);
-			term_t head = new term(arg, body);
-			term_t res = inner_reduce(head);
-			cleanup(head);
-			return res;
+			auto res = factor_arg(arg, body);
+			return res.first ? res.second : new term(new term(K), body);
 			
 		} else if (t->right->t == Application) {
 			term_t T = t->right;
-			if (T->right->t == Var && T->right->d.Var == arg &&
-					!uses_var(T->left, arg)) {
-				return inner_reduce(T->left);
 
-			} else {
-				term_t l = NULL, r = NULL;
+			term_t left = inner_reduce(T->left);
+			term_t right = inner_reduce(T->right);
 
-				if (uses_var(T->left, arg)) {
-					term_t head = new term(arg, clone(T->left));
-					l = inner_reduce(head);
-					cleanup(head);
+			auto l = factor_arg(arg, left);
+			auto r = factor_arg(arg, right);
 
-				} else l = new term(new term(K), inner_reduce(T->left));
+			if (!l.first && !r.first)
+				return new term(new term(K), new term(left, right));
 
-				if (uses_var(T->right, arg)) {
-					term_t head = new term(arg, clone(T->right));
-					r = inner_reduce(head);
-					cleanup(head);
+			if (t->right->t == Var && t->right->d.Var == arg && !l.first)
+				return left;
 
-				} else r = new term(new term(K), inner_reduce(T->right));
-
-				if (l == NULL || r == NULL) return NULL;
-				return new term(new term(new term(S), l), r);
-			}
+			return new term(new term(new term(S),
+					l.first ? l.second : new term(new term(K), left)
+				),
+				r.first ? r.second : new term(new term(K), right)
+			);
 
 		} else if (t->right->t == Var) {
 			if (t->right->d.Var == arg) return new term(I);

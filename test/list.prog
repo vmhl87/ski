@@ -1,0 +1,10 @@
+// listFunc: listElem -> Acc -> Acc
+// list:     listFunc -> Acc -> Acc
+
+let nil = f.r.r
+let cons = x.xs. (f.r. f x (xs f r))
+let foldr = f.z.l. l f z
+
+let map = f. foldr (e.r. cons (f e) r) nil
+let filter = p. foldr (e.r. (p e) (cons e r) r) nil
+let len = p. foldr (e.r. [+] r 1) 0
