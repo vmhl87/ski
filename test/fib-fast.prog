@@ -13,11 +13,11 @@ let ss = p. s (s p)
 let tpos = m. mat (ff m) (sf m) (fs m) (ss m)
 
 let mod = 32749
-let vmul = v.m. vec ([%] ([+] ([*] (f v) (ff m)) ([*] (s v) (fs m))) mod) ([%] ([+] ([*] (f v) (sf m)) ([*] (s v) (ss m))) mod)
+let vmul = v.m. vec ((((f v) * (ff m)) + ((s v) * (fs m))) % mod) ((((f v) * (sf m)) + ((s v) * (ss m))) % mod)
 let mmul = a.b. (B. vec (vmul (f a) B) (vmul (s a) B)) (tpos b)
 
 let fix = f.(x.f(x x))(x.f(x x))
-let exp = (exp.m.pow. exp pow (mat 1 0 0 1) m) (fix exp.pow.res.m. ([<=] pow 0) res (exp ([/] pow 2) (([==] ([%] pow 2) 1) (mmul res m) res) (mmul m m)))
+let exp = (exp.m.pow. exp pow (mat 1 0 0 1) m) (fix exp.pow.res.m. (pow <= 0) res (exp (pow / 2) (((pow % 2) == 1) (mmul res m) res) (mmul m m)))
 let fib = x. f (vmul (vec 1 1) (exp (mat 0 1 1 1) x))
 
 // Computes the 10^8th fibonacci number mod 32749, in logarithmic time
