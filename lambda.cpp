@@ -139,6 +139,7 @@ enum lambda_token_t {
 	RightTok,
 	CombTok,
 	InfixCombTok,
+	CharTok,
 	IntTok,
 	NegIntTok,
 	StrTok,
@@ -222,6 +223,10 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 					token.t = ArgTok;
 					break;
 				} else if (c == '\'') {
+					token.t = CharTok;
+					token.Int = -1;
+					break;
+				} else if (c == ',') {
 					token.t = StrTok;
 					token.str = std::string(1, c);
 					break;
@@ -236,6 +241,17 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 					token.str = std::string(1, c);
 					break;
 				}
+
+			case CharTok:
+				if (token.Int == -1) {
+					token.Int = c;
+					break;
+				} else if (c == '\'') {
+					token.t = IntTok;
+					tokens.push_back(copy(token));
+					token.t = NoneTok;
+					break;
+				} else return empty; // unfinished char expr
 
 			case CombTok:
 				if (is_whitespace(c)) return empty; // missing ] in combinator
@@ -353,19 +369,17 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 						break;
 					}
 					if (token.str.length() == 0) return empty;
-					if (token.str[0] == '\'') token.t = InfixVarTok,
+					if (token.str[0] == ',') token.t = InfixVarTok,
 						token.str = token.str.substr(1);
 					if (token.str.length() == 0) return empty;
-					if (!is_alpha(token.str[0])) {
+					std::string _str = "[" + token.str + "]";
+					token.Comb = None;
+					for (int j=0; j<static_cast<int>(END); j++) {
+						std::string J = print(static_cast<symbol_t>(j));
+						if (_str == J) token.Comb = static_cast<symbol_t>(j);
+					}
+					if (token.Comb != None) {
 						token.t = InfixCombTok;
-						token.str = "[" + token.str + "]";
-						token.Comb = None;
-						for (int j=0; j<static_cast<int>(END); j++) {
-							std::string J = print(static_cast<symbol_t>(j));
-							if (token.str == J)
-								token.Comb = static_cast<symbol_t>(j);
-						}
-						if (token.Comb == None) return empty;
 						token.str = "";
 						tokens.push_back(copy(token));
 						if (c == '(') {

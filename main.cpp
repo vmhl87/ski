@@ -31,6 +31,8 @@ struct TerminalRawMode {
 };
 
 std::string getline_interactive(std::string prompt) {
+	TerminalRawMode raw_mode;
+
 	std::string ret;
 	int pos = 0;
 
@@ -105,10 +107,10 @@ std::string getline_interactive(std::string prompt) {
 			} else if (c == 'l') {
 				vim = true;
 				if (pos < ret.size()) ++pos;
-			} else if (c == 'j') {
+			} else if (c == 'j' || c == '$') {
 				vim = true;
 				pos = ret.length();
-			} else if (c == 'k') {
+			} else if (c == 'k' || c == '0') {
 				vim = true;
 				pos = 0;
 			}
@@ -203,8 +205,6 @@ void demo() {
 }
 
 int main(int argc, char **argv) {
-	TerminalRawMode raw_mode;
-
 	if (argc == 2 && std::strcmp(argv[1], "-ski") == 0) {
 		std::string s; std::getline(std::cin, s);
 		auto t1 = std::chrono::steady_clock::now();
@@ -302,13 +302,14 @@ int main(int argc, char **argv) {
 				if (expr_lam == NULL) continue;
 				std::erase_if(context,
 						[varname](auto x) { return x.first == varname; });
-				for (const auto& [v, e] : context)
+				for (const auto& [v, e] : context) if (uses_var(expr_lam, v))
 					expr_lam = new term(v, expr_lam);
 				node_t expr = reduce(expr_lam);
 				if (expr != NULL)
 					for (const auto& [v, e] : context | std::views::reverse)
-						expr = new_node(expr, clone(e));
-				context.push_back({ varname, reduce(expr) });
+						if (uses_var(expr_lam, v))
+							expr = new_node(expr, clone(e));
+				context.push_back({ varname, expr });
 				continue;
 			}
 		}
@@ -325,7 +326,9 @@ int main(int argc, char **argv) {
 			for (const auto& [v, e] : context | std::views::reverse)
 				if (uses_var(expr_lam, v)) expr = new_node(expr, clone(e));
 
-		std::cout << print(expr) << " -> "; std::flush(std::cout);
-		std::cout << print(reduce(expr)) << "\n\n";
+		expr = reduce(expr);
+		if (expr == NULL || expr->s != Return)
+			std::cout << print(expr) << "\n\n";
+		else std::cout << '\n';
 	}
 }

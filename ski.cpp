@@ -18,6 +18,11 @@ enum symbol_t {
 	NotEq,
 	GreaterEq,
 	Greater,
+	Bind,
+	Then,
+	Return,
+	GetChar,
+	PutChar,
 	END,
 };
 
@@ -107,6 +112,11 @@ namespace PRINT_SKI {
 		else if (s == NotEq) return "[!=]";
 		else if (s == GreaterEq) return "[>=]";
 		else if (s == Greater) return "[>]";
+		else if (s == Bind) return "[>>=]";
+		else if (s == Then) return "[>>]";
+		else if (s == Return) return "[return]";
+		else if (s == GetChar) return "[getchar]";
+		else if (s == PutChar) return "[putchar]";
 		else return "{??}";
 	}
 
@@ -261,18 +271,16 @@ namespace PARSE_SKI {
 					} else {
 						symbol_t sym = None;
 
-						if (match(str, i, "[+]")) sym = Plus, i+=3;
-						//else if (match(str, i, "[-]")) sym = Minus, i+=3;
-						else if (match(str, i, "[*]")) sym = Times, i+=3;
-						else if (match(str, i, "[/]")) sym = Divide, i+=3;
-						else if (match(str, i, "[%]")) sym = Mod, i+=3;
-						else if (match(str, i, "[<]")) sym = Less, i+=3;
-						else if (match(str, i, "[<=]")) sym = LessEq, i+=4;
-						else if (match(str, i, "[==]")) sym = Equal, i+=4;
-						else if (match(str, i, "[!=]")) sym = NotEq, i+=4;
-						else if (match(str, i, "[>=]")) sym = Greater, i+=4;
-						else if (match(str, i, "[>]")) sym = GreaterEq, i+=3;
-						else { i++; continue; }
+						for (int j=0; j<static_cast<int>(END); j++) {
+							std::string J = print(static_cast<symbol_t>(j));
+							if (match(str, i, J)) {
+								sym = static_cast<symbol_t>(j);
+								i += J.length();
+								break;
+							}
+						}
+
+						if (sym == None) { i++; continue; }
 
 						node_t next = new_node(sym);
 						if (root == nil) root = next;
@@ -296,6 +304,15 @@ using namespace PARSE_SKI;
 
 node_t reduce(node_t n) {
 	if (n == nil) return n;
+
+	if (n->s == GetChar) {
+		char c;
+		if (!std::cin.get(c)) c = '\n';
+		n->s = Integer;
+		n->val = c;
+		return n;
+	}
+
 	if (n->reduced) return n;
 
 	reduce(n->left);
@@ -305,9 +322,32 @@ node_t reduce(node_t n) {
 		return n;
 	}
 
+	if (n->left->s == PutChar) {
+		reduce(n->right);
+		if (n->right->s == Integer) {
+			std::cout << (char) n->right->val;
+			n->s = Return;
+			n->reduced = true;
+			return n;
+		}
+	}
+
 	if (n->left->s == None) {
 		if (n->left->left->s == K) {
 			std::memcpy(n, reduce(n->left->right), sizeof(node));
+			return n;
+		}
+
+		if (n->left->left->s == Bind) {
+			node_t a = reduce(clone(n->left->right));
+			node_t ab = n->right;
+			std::memcpy(n, reduce(new_node(ab, a)), sizeof(node));
+			return n;
+		}
+
+		if (n->left->left->s == Then) {
+			node_t a = reduce(clone(n->left->right));
+			std::memcpy(n, reduce(n->right), sizeof(node));
 			return n;
 		}
 
