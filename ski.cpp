@@ -94,6 +94,18 @@ node_t clone(node_t n) {
 	return block+(fill++);
 }
 
+node_t clone_nr(node_t n) {
+	if (n->s == None) {
+		node_t ret = new_node(clone_nr(n->left), clone_nr(n->right));
+		ret->reduced = false;
+		return ret;
+	}
+
+	balance_blocks
+	std::memcpy(block+fill, n, sizeof(node));
+	return block+(fill++);
+}
+
 #undef balance_blocks
 
 void cleanup_nodes() {
@@ -130,6 +142,15 @@ namespace PRINT_SKI {
 		else return "{??}";
 	}
 
+	std::string print_2(symbol_t s) {
+		if (s == Return) return "[return]";
+		else if (s == GetChar) return "[getchar]";
+		else if (s == PutChar) return "[putchar]";
+		else if (s == Nil) return "[nil]";
+		else if (s == Cons) return "[cons]";
+		else return print(s);
+	}
+
 	std::string print(node_t n);
 
 	std::string print_right(node_t n) {
@@ -142,7 +163,7 @@ namespace PRINT_SKI {
 		if (n == nil) return "()";
 		if (n->s == None) return print(n->left) + print_right(n->right);
 		else if (n->s == Integer) return "[" + std::to_string(n->val) + "]";
-		else return print(n->s);
+		else return print_2(n->s);
 	}
 };
 
@@ -234,6 +255,7 @@ namespace PARSE_SKI {
 			PARSE_COMBINATOR(S)
 			PARSE_COMBINATOR(K)
 			PARSE_COMBINATOR(I)
+			PARSE_COMBINATOR(Y)
 
 #undef PARSE_COMBINATOR
 
@@ -282,7 +304,7 @@ namespace PARSE_SKI {
 						symbol_t sym = None;
 
 						for (int j=0; j<static_cast<int>(END); j++) {
-							std::string J = print(static_cast<symbol_t>(j));
+							std::string J = print_2(static_cast<symbol_t>(j));
 							if (match(str, i, J)) {
 								sym = static_cast<symbol_t>(j);
 								i += J.length();
@@ -312,63 +334,76 @@ namespace PARSE_SKI {
 
 using namespace PARSE_SKI;
 
-node_t reduce(node_t n) {
+node_t reduce(node_t n, bool IO) {
 	if (n == nil) return n;
 
 	if (n->s == GetChar) {
-		char c;
-		if (!std::cin.get(c)) c = '\n';
-		n->s = Integer;
-		n->val = c;
-		return n;
-	}
-
-	if (n->reduced) return n;
-
-	reduce(n->left);
-
-	if (n->left->s == I) {
-		std::memcpy(n, reduce(n->right), sizeof(node));
-		return n;
-	}
-
-	if (n->left->s == Y) {
-		std::memcpy(n, reduce(new_node(n->right,
-			new_node(new_node(Y), n->right))), sizeof(node));
-		return n;
-	}
-
-	if (n->left->s == PutChar) {
-		reduce(n->right);
-		if (n->right->s == Integer) {
-			std::cout << (char) n->right->val;
-			n->s = Return;
+		if (IO) {
+			char c;
+			if (!std::cin.get(c)) c = '\n';
+			n->s = Integer;
+			n->val = c;
+			n->reduced = true;
+			return n;
+		} else {
 			n->reduced = true;
 			return n;
 		}
 	}
 
+	if (n->reduced) return n;
+
+	reduce(n->left, IO);
+
+	if (n->left->s == I) {
+		std::memcpy(n, reduce(n->right, IO), sizeof(node));
+		return n;
+	}
+
+	if (n->left->s == Y) {
+		std::memcpy(n, reduce(new_node(n->right,
+			new_node(new_node(Y), n->right)), IO), sizeof(node));
+		return n;
+	}
+
+	if (n->left->s == PutChar) {
+		reduce(n->right, IO);
+		if (n->right->s == Integer) {
+			if (IO) {
+				std::cout << (char) n->right->val;
+				n->s = Return;
+				n->reduced = true;
+				return n;
+			} else {
+				n->reduced = true;
+				return n;
+			}
+		}
+	}
+
 	if (n->left->s == None) {
 		if (n->left->left->s == K) {
-			std::memcpy(n, reduce(n->left->right), sizeof(node));
+			std::memcpy(n, reduce(n->left->right, IO), sizeof(node));
 			return n;
 		}
 
 		if (n->left->left->s == Nil) {
-			std::memcpy(n, reduce(n->right), sizeof(node));
+			std::memcpy(n, reduce(n->right, IO), sizeof(node));
 			return n;
 		}
 
-		if (n->left->left->s == Bind) {
-			node_t a = reduce(clone(n->left->right));
+		if (n->left->left->s == Bind && IO) {
+			node_t a = reduce(n->left->right, false);
+			a = reduce(clone_nr(a), IO);
 			node_t ab = n->right;
-			std::memcpy(n, reduce(new_node(ab, a)), sizeof(node));
+			std::memcpy(n, reduce(new_node(ab, a), IO), sizeof(node));
 			return n;
 		}
 
-		if (n->left->left->s == Then) {
-			node_t a = reduce(clone(n->left->right));
-			std::memcpy(n, reduce(n->right), sizeof(node));
+		if (n->left->left->s == Then && IO) {
+			node_t a = reduce(n->left->right, false);
+			a = reduce(clone_nr(a), IO);
+			std::memcpy(n, reduce(n->right, IO), sizeof(node));
 			return n;
 		}
 
@@ -379,9 +414,11 @@ node_t reduce(node_t n) {
 				node_t z = n->right;
 
 				std::memcpy(n, reduce(new_node(
-					x->s == None && x->left->s == K ? x->right : new_node(x, z),
-					y->s == None && y->left->s == K ? y->right : new_node(y, z)
-				)), sizeof(node));
+					x->s == None && x->left->s == K ? x->right :
+						(x->s == I ? z : new_node(x, z)),
+					y->s == None && y->left->s == K ? y->right :
+						(y->s == I ? z : new_node(y, z))
+				), IO), sizeof(node));
 
 				return n;
 			}
@@ -395,7 +432,7 @@ node_t reduce(node_t n) {
 
 					std::memcpy(n, reduce(new_node(
 						new_node(new_node(f, x), xs), new_node(new_node(xs, f), r)
-					)), sizeof(node));
+					), IO), sizeof(node));
 
 					return n;
 				}
@@ -404,8 +441,8 @@ node_t reduce(node_t n) {
 
 #define OP(sym, oper) \
 		if (n->left->left->s == sym) { \
-			reduce(n->left->right); \
-			reduce(n->right); \
+			reduce(n->left->right, IO); \
+			reduce(n->right, IO); \
 			if (n->left->right->s == Integer && n->right->s == Integer) { \
 				std::memcpy(n, \
 					new_node(n->left->right->val oper n->right->val), \

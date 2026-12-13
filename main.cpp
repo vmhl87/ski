@@ -148,15 +148,15 @@ void demo() {
 		<< " fact = " << print(fact_lam) << " -> " << print(fact) << "\n\n";
 
 		std::cout << " Y fact 4 = "
-		<< print(reduce(new_node(new_node(clone(Y), clone(fact)), new_node(4))))
+		<< print(reduce(new_node(new_node(clone(Y), clone(fact)), new_node(4)), true))
 		<< '\n';
 
 		std::cout << " Y fact 8 = "
-		<< print(reduce(new_node(new_node(clone(Y), clone(fact)), new_node(8))))
+		<< print(reduce(new_node(new_node(clone(Y), clone(fact)), new_node(8)), true))
 		<< '\n';
 
 		std::cout << " Y fact 10 = "
-		<< print(reduce(new_node(new_node(clone(Y), clone(fact)), new_node(10))))
+		<< print(reduce(new_node(new_node(clone(Y), clone(fact)), new_node(10)), true))
 		<< "\n\n";
 
 		cleanup(Y_lam);
@@ -178,31 +178,31 @@ void demo() {
 		<< " fib = " << print(fib_lam) << " -> " << print(fib) << "\n\n";
 
 		std::cout << " Y fib 0 = "
-		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(0))))
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(0)), true))
 		<< '\n';
 
 		std::cout << " Y fib 1 = "
-		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(1))))
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(1)), true))
 		<< '\n';
 
 		std::cout << " Y fib 2 = "
-		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(2))))
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(2)), true))
 		<< '\n';
 
 		std::cout << " Y fib 3 = "
-		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(3))))
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(3)), true))
 		<< '\n';
 
 		std::cout << " Y fib 4 = "
-		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(4))))
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(4)), true))
 		<< '\n';
 
 		std::cout << " Y fib 6 = "
-		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(6))))
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(6)), true))
 		<< '\n';
 
 		std::cout << " Y fib 10 = "
-		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(10))))
+		<< print(reduce(new_node(new_node(clone(Y), clone(fib)), new_node(10)), true))
 		<< '\n';
 
 		cleanup(Y_lam);
@@ -231,7 +231,7 @@ int main(int argc, char **argv) {
 		auto t1 = std::chrono::steady_clock::now();
 		node_t expr = ski_from_str(s);
 		auto t2 = std::chrono::steady_clock::now();
-		reduce(expr);
+		reduce(expr, true);
 		auto t3 = std::chrono::steady_clock::now();
 		if (expr != NULL && expr->s != Return) std::cout << print(expr);
 		std::cout << '\n';
@@ -275,7 +275,7 @@ int main(int argc, char **argv) {
 		auto t2 = std::chrono::steady_clock::now();
 		node_t expr = reduce(expr_lam);
 		auto t3 = std::chrono::steady_clock::now();
-		expr = reduce(expr);
+		expr = reduce(expr, true);
 		auto t4 = std::chrono::steady_clock::now();
 		if (expr != NULL && expr->s != Return) std::cout << print(expr);
 		std::cout << '\n';
@@ -358,7 +358,7 @@ int main(int argc, char **argv) {
 					for (const auto& [v, e] : context | std::views::reverse)
 						if (uses_var(expr_lam, v))
 							expr = new_node(expr, clone(e));
-				context.push_back({ varname, expr });
+				context.push_back({ varname, reduce(expr, false) });
 				continue;
 			}
 		}
@@ -375,7 +375,7 @@ int main(int argc, char **argv) {
 			for (const auto& [v, e] : context | std::views::reverse)
 				if (uses_var(expr_lam, v)) expr = new_node(expr, clone(e));
 
-		expr = reduce(expr);
+		expr = reduce(expr, true);
 		if (expr == NULL || expr->s != Return)
 			std::cout << print(expr) << "\n\n";
 		else std::cout << '\n';
