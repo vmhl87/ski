@@ -392,19 +392,29 @@ node_t reduce(node_t n, bool IO) {
 			return n;
 		}
 
-		if (n->left->left->s == Bind && IO) {
+		if (n->left->left->s == Bind) {
 			node_t a = reduce(n->left->right, false);
-			a = reduce(clone_nr(a), IO);
-			node_t ab = n->right;
-			std::memcpy(n, reduce(new_node(ab, a), IO), sizeof(node));
-			return n;
+			if (IO) {
+				a = reduce(clone_nr(a), true);
+				node_t ab = n->right;
+				std::memcpy(n, reduce(new_node(ab, a), IO), sizeof(node));
+				return n;
+			} else {
+				n->reduced = true;
+				return n;
+			}
 		}
 
-		if (n->left->left->s == Then && IO) {
+		if (n->left->left->s == Then) {
 			node_t a = reduce(n->left->right, false);
-			a = reduce(clone_nr(a), IO);
-			std::memcpy(n, reduce(n->right, IO), sizeof(node));
-			return n;
+			if (IO) {
+				a = reduce(clone_nr(a), true);
+				std::memcpy(n, reduce(n->right, IO), sizeof(node));
+				return n;
+			} else {
+				n->reduced = true;
+				return n;
+			}
 		}
 
 		if (n->left->left->s == None) {
