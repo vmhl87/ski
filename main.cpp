@@ -1,4 +1,5 @@
 #include <iostream>
+#include <fstream>
 #include <cstring>
 #include <string>
 #include <chrono>
@@ -212,7 +213,21 @@ void demo() {
 
 int main(int argc, char **argv) {
 	if (argc == 2 && std::strcmp(argv[1], "-ski") == 0) {
-		std::string s; std::getline(std::cin, s);
+		std::cerr << "no file provided\n";
+		return 1;
+	}
+
+	if (argc == 3 && std::strcmp(argv[1], "-ski") == 0) {
+		std::ifstream file(argv[2]);
+		if (!file.is_open()) {
+			std::cerr << "failed to open file\n";
+			return 1;
+		}
+
+		std::ostringstream buffer;
+		buffer << file.rdbuf();
+		std::string s = buffer.str();
+
 		auto t1 = std::chrono::steady_clock::now();
 		node_t expr = ski_from_str(s);
 		auto t2 = std::chrono::steady_clock::now();
@@ -239,16 +254,28 @@ int main(int argc, char **argv) {
 	}
 
 	if (argc == 2 && std::strcmp(argv[1], "-lam") == 0) {
-		std::string s; std::getline(std::cin, s);
+		std::cerr << "no file provided\n";
+		return 1;
+	}
+
+	if (argc == 3 && std::strcmp(argv[1], "-lam") == 0) {
+		std::ifstream file(argv[2]);
+		if (!file.is_open()) {
+			std::cerr << "failed to open file\n";
+			return 1;
+		}
+
+		std::ostringstream buffer;
+		buffer << file.rdbuf();
+		std::string s = buffer.str();
+
 		auto t1 = std::chrono::steady_clock::now();
 		term_t expr_lam = lambda_from_str(s);
 		auto t2 = std::chrono::steady_clock::now();
 		node_t expr = reduce(expr_lam);
 		auto t3 = std::chrono::steady_clock::now();
-		cleanup(expr_lam);
+		expr = reduce(expr);
 		auto t4 = std::chrono::steady_clock::now();
-		reduce(expr);
-		auto t5 = std::chrono::steady_clock::now();
 		std::cout << print(expr) << '\n';
 
 		{
@@ -267,9 +294,9 @@ int main(int argc, char **argv) {
 		};
 		{
 			auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
-				t5 - t4).count();
+				t4 - t3).count();
 			auto ms = std::chrono::duration<double, std::milli>(
-				t5 - t4).count();
+				t4 - t3).count();
 			std::cout << "reduce: " << ns << " (" << ms << " ms)\n";
 		};
 
@@ -277,7 +304,21 @@ int main(int argc, char **argv) {
 	}
 
 	if (argc == 2 && std::strcmp(argv[1], "-low") == 0) {
-		std::string s; std::getline(std::cin, s);
+		std::cerr << "no file provided\n";
+		return 1;
+	}
+
+	if (argc == 3 && std::strcmp(argv[1], "-low") == 0) {
+		std::ifstream file(argv[2]);
+		if (!file.is_open()) {
+			std::cerr << "failed to open file\n";
+			return 1;
+		}
+
+		std::ostringstream buffer;
+		buffer << file.rdbuf();
+		std::string s = buffer.str();
+
 		term_t expr_lam = lambda_from_str(s);
 		node_t expr = reduce(expr_lam);
 		std::cout << print(expr) << '\n';

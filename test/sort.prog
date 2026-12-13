@@ -1,0 +1,18 @@
+let nil = f.r.r
+let cons = x.xs. (f.r. f x (xs f r) xs)
+let app = xs.ys. f.r. xs f (ys f r)
+let foldr = f.z.l. l (a.b.c. f a b) z
+let head = xs. xs (a.b.c.a) 0
+let tail = xs. xs (a.b.c.c) 0
+
+let filter = p. foldr (e.r. (p e) (cons e r) r) nil
+let empty = foldr (e.r. false) true
+
+let rec = f. (x.f(x x)) (x.f(x x))
+
+let sort = rec sort.l. (empty l) nil ((x.xs. (sort (filter (a.a < x) xs)) ,app (cons x nil) ,app (sort (filter (a.a >= x) xs))) (head l) (tail l))
+
+let putstr = foldr (e.r. ([putchar] e) >> r) [return]
+let getline = rec getline. [getchar] >>= (c. (c == 10) nil (getline >>= (cs. cons c cs)))
+
+putstr "enter some text to sort: " >> getline >>= (xs. putstr "sorted: '" >> putstr (sort xs) >> putstr "'\n")

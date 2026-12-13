@@ -140,7 +140,7 @@ using namespace PRINT_SKI;
 
 namespace PARSE_SKI {
 	bool is_whitespace(char c) {
-		return c == ' ';
+		return c == ' ' || c == '\n';
 	}
 
 	bool is_alpha(char c) {
