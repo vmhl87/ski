@@ -134,7 +134,7 @@ void demo() {
 		node_t Y = reduce(Y_lam);
 
 		term_t fact_lam = lambda_from_str(
-			"fact. (x.[<] x 2 (1) ([*] x (fact ([-] x 1))))");
+			"fact. (x.(x < 2) 1 (x * (fact (x - 1))))");
 		node_t fact = reduce(fact_lam);
 
 		std::cout << " Y = " << print(Y_lam) << " -> " << print(Y) << '\n'
@@ -164,7 +164,7 @@ void demo() {
 		node_t Y = reduce(Y_lam);
 
 		term_t fib_lam = lambda_from_str(
-			"fib. (x.[<] x 2 (1) ([+] (fib ([-] x 1)) (fib ([-] x 2))))");
+			"fib. (x.(x < 2) 1 ((fib (x - 1)) + (fib (x - 2))))");
 		node_t fib = reduce(fib_lam);
 
 		std::cout << " Y = " << print(Y_lam) << " -> " << print(Y) << '\n'
