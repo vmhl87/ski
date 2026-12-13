@@ -123,7 +123,7 @@ std::string getline_interactive(std::string prompt) {
 		std::flush(std::cout);
     }
 
-	return "";
+	return "__EOF__";
 }
 
 void demo() {
