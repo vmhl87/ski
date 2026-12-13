@@ -27,6 +27,7 @@ enum symbol_t {
 	Return,
 	GetChar,
 	PutChar,
+	PeekChar,
 // list monoid
 	Nil,
 	Cons,
@@ -137,6 +138,7 @@ namespace PRINT_SKI {
 		else if (s == Return) return "return";
 		else if (s == GetChar) return "getchar";
 		else if (s == PutChar) return "putchar";
+		else if (s == PeekChar) return "peekchar";
 		else if (s == Nil) return "nil";
 		else if (s == Cons) return "cons";
 		else return "{??}";
@@ -146,6 +148,7 @@ namespace PRINT_SKI {
 		if (s == Return) return "[return]";
 		else if (s == GetChar) return "[getchar]";
 		else if (s == PutChar) return "[putchar]";
+		else if (s == PeekChar) return "[peekchar]";
 		else if (s == Nil) return "[nil]";
 		else if (s == Cons) return "[cons]";
 		else return print(s);
@@ -341,6 +344,20 @@ node_t reduce(node_t n, bool IO) {
 		if (IO) {
 			char c;
 			if (!std::cin.get(c)) c = '\n';
+			n->s = Integer;
+			n->val = c;
+			n->reduced = true;
+			return n;
+		} else {
+			n->reduced = true;
+			return n;
+		}
+	}
+
+	if (n->s == PeekChar) {
+		if (IO) {
+			int c = std::cin.peek();
+			if (c == EOF) c = '\n';
 			n->s = Integer;
 			n->val = c;
 			n->reduced = true;

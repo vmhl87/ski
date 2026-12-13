@@ -21,5 +21,5 @@ let putline = cs. putstr cs >> (putchar 10)
 
 // getint :: IO Int
 // putint :: Int -> IO ()
-let getint = (getint. getchar >>= (c. (c == '-') (getint 0 >>= (i. 0 - i)) (((c >= '0') (c <= '9') false) (getint (c - '0')) 0))) (Y getint.x. getchar >>= (c. ((c >= '0') (c <= '9') false) (getint ((x * 10) + (c - '0'))) x))
+let getint = (getint. peekchar >>= (c. (c == '-') (getchar >> getint 0 >>= (i. 0 - i)) (((c >= '0') (c <= '9') false) (getchar >> getint (c - '0')) 0))) (Y getint.x. peekchar >>= (c. ((c >= '0') (c <= '9') false) (getchar >> getint ((x * 10) + (c - '0'))) x))
 let putint = (putint.x. (x == 0) (putchar '0') (putint x)) (Y putint.x. (x < 0) (putchar '-' >> putint (0 - x)) ((x == 0) return (putint (x / 10) >> putchar ('0' + (x % 10)))))
