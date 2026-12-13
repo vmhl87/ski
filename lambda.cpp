@@ -1,3 +1,4 @@
+#include <string_view>
 #include <vector>
 #include <string>
 #include <span>
@@ -90,6 +91,44 @@ struct term {
 			t = Application;
 			left = new term(K);
 			right = new term(I);
+		}
+	}
+
+	term(std::string_view s) {
+		static term *SKS = new term(new term(S),
+			new term(new term(K), new term(S)));
+		static term *SKK = new term(new term(S),
+			new term(new term(K), new term(K)));
+		static term *SKSKS = new term(new term(S),
+			new term(new term(K), SKS));
+		static term *SKSKSKS = new term(new term(S),
+			new term(new term(K), SKSKS));
+		static term *SKSKK = new term(new term(S),
+			new term(new term(K), SKK));
+		static term *SKSIK = new term(new term(
+			new term(S), new term(new term(K),
+				new term(new term(S), new term(I)))),
+			new term(K));
+		static term *KSKKK = new term(new term(K),
+			new term(SKK, new term(K)));
+		static term *cons = new term(new term(
+				new term(S),
+				new term(SKS,
+				new term(SKSKS,
+				new term(SKSKSKS,
+				new term(SKS,
+				new term(SKSKS,
+				new term(SKSKK, SKSIK))))))
+			), KSKKK);
+
+		if (s.length() == 0) {
+			t = Application;
+			left = new term(K);
+			right = new term(I);
+		} else {
+			t = Application;
+			left = new term(cons, new term((int) s[0]));
+			right = new term(s.substr(1));
 		}
 	}
 };
@@ -245,6 +284,10 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 					token.t = CharTok;
 					token.Int = -1;
 					break;
+				} else if (c == '"') {
+					token.t = StrTok;
+					token.str = std::string(1, c);
+					break;
 				} else if (c == ',') {
 					token.t = StrTok;
 					token.str = std::string(1, c);
@@ -263,12 +306,20 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 
 			case CharTok:
 				if (token.Int == -1) {
+					if (c == '\\') {
+						token.Int = -2;
+						break;
+					}
 					token.Int = c;
 					break;
 				} else if (c == '\'') {
+					if (token.Int == -2) token.Int = '\\';
 					token.t = IntTok;
 					tokens.push_back(copy(token));
 					token.t = NoneTok;
+					break;
+				} else if (token.Int == -2 && c == 'n') {
+					token.Int = '\n';
 					break;
 				} else return empty; // unfinished char expr
 
@@ -370,6 +421,17 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 					tokens.push_back(copy(token));
 					token.t = NoneTok;
 					break;
+				} else if (token.str[0] == '"') {
+					if (c == '"') {
+						token.Str = index_of(token.str.substr(1));
+						token.str = "";
+						tokens.push_back(copy(token));
+						token.t = NoneTok;
+						break;
+					} else {
+						token.str += c;
+						break;
+					}
 				} else if (c == '(' || c == ')' || is_whitespace(c)) {
 					token.t = VarTok;
 					if (token.str == "S")
@@ -503,6 +565,24 @@ lambda_parse_res parse_lambda_term(std::span<lambda_token> tokens) {
 
 	if (tokens[0].t == InfixCombTok)
 		return { true, true, new term(tokens[0].Comb), tokens.subspan(1) };
+
+	if (tokens[0].t == StrTok){
+		std::string _str = at_index(tokens[0].Str);
+		std::string str = "";
+
+		for (int i=0; i<_str.length(); i++) {
+			if (_str[i] == '\\' && i+1 < _str.length()
+					&& _str[i+1] == 'n') {
+				str += '\n';
+				i++;
+				continue;
+			}
+			str += _str[i];
+		}
+
+		std::string_view str_v = std::string_view(str);
+		return { true, false, new term(str_v), tokens.subspan(1) };
+	}
 
 	return { false, false, NULL, tokens };
 }

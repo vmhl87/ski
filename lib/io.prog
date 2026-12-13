@@ -7,9 +7,8 @@
 
 // list a : nil | cons a (list a)
 let nil = f.r. r
-let cons = x.xs. f.r. f x (xs f r)
-let app = xs.ys. f.r. xs f (ys f r)
-let foldr = f.r. xs. xs f r
+let cons = x.xs. f.r. f x (xs f r) xs
+let foldr = f.r. xs. xs (a.b.c. f a b) r
 
 // putstr :: list char -> IO ()
 let putstr = foldr (e.r. ([putchar] e) >> r) [return]

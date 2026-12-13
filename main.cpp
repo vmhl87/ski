@@ -60,8 +60,14 @@ std::string getline_interactive(std::string prompt) {
 		if (vim) {
 			if (c == 'i') {
 				vim = false;
+			} else if (c == 'I') {
+				pos = 0;
+				vim = false;
 			} else if (c == 'a') {
 				if (pos < ret.size()) ++pos;
+				vim = false;
+			} else if (c == 'A') {
+				pos = ret.length();
 				vim = false;
 			} else if (c == '0') {
 				pos = 0;
