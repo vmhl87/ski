@@ -1,8 +1,6 @@
 // listIter: listElem -> Acc -> Acc
 // listElem: listIter -> Acc -> Acc
 
-xs = f.r. f x1 (f x2 (f x3 (f x4 r)))
-
 let nil = f.r.r
 let cons = x.xs. (f.r. f x (xs f r))
 let app = xs.ys. f.r. xs f (ys f r)

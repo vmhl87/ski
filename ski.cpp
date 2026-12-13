@@ -228,7 +228,7 @@ namespace PARSE_SKI {
 #undef PARSE_COMBINATOR
 
 			} else if (str[i] == '[') {
-				if (match(str, i, "[True]")) {
+				if (match(str, i, "[true]")) {
 					i += 6;
 					node_t next = new_node(true);
 					if (root == nil) root = next;
@@ -237,7 +237,7 @@ namespace PARSE_SKI {
 						root = new_node(left, next);
 					}
 
-				} else if (match(str, i, "[False]")) {
+				} else if (match(str, i, "[false]")) {
 					i += 7;
 					node_t next = new_node(false);
 					if (root == nil) root = next;

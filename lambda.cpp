@@ -79,6 +79,19 @@ struct term {
 		left = a;
 		right = b;
 	}
+
+	term(bool b) {
+		if (b) {
+			t = Comb;
+			left = NULL;
+			right = NULL;
+			d.Comb = K;
+		} else {
+			t = Application;
+			left = new term(K);
+			right = new term(I);
+		}
+	}
 };
 
 typedef term* term_t;
@@ -140,6 +153,7 @@ enum lambda_token_t {
 	CombTok,
 	InfixCombTok,
 	CharTok,
+	BoolTok,
 	IntTok,
 	NegIntTok,
 	StrTok,
@@ -153,6 +167,7 @@ struct lambda_token {
 	std::string str;
 	string_index_t Str;
 	symbol_t Comb;
+	bool Bool;
 	int Int;
 };
 
@@ -161,6 +176,7 @@ lambda_token copy(lambda_token tok) {
 	res.t = tok.t;
 	res.Str = tok.Str;
 	res.Comb = tok.Comb;
+	res.Bool = tok.Bool;
 	res.Int = tok.Int;
 	return res;
 }
@@ -189,6 +205,9 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 				return empty; // should be unreachable
 
 			case InfixCombTok:
+				return empty; // should be unreachable
+
+			case BoolTok:
 				return empty; // should be unreachable
 
 			case NoneTok:
@@ -338,6 +357,10 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 						// invalid lambda argument name (SKI)
 					if (token.str == "I") return empty;
 						// invalid lambda argument name (SKI)
+					if (token.str == "true") return empty;
+						// invalid lambda argument name (SKI)
+					if (token.str == "false") return empty;
+						// invalid lambda argument name (SKI)
 					if (token.str.length() == 0 || !is_alpha(token.str[0]))
 						return empty;
 					for (int i=1; i<token.str.length(); i++)
@@ -355,7 +378,11 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 						token.str = "", token.t = CombTok, token.Comb = K;
 					if (token.str == "I")
 						token.str = "", token.t = CombTok, token.Comb = I;
-					if (token.t == CombTok) {
+					if (token.str == "true")
+						token.str = "", token.t = BoolTok, token.Bool = true;
+					if (token.str == "false")
+						token.str = "", token.t = BoolTok, token.Bool = false;
+					if (token.t != VarTok) {
 						token.str = "";
 						tokens.push_back(copy(token));
 						if (c == '(') {
@@ -470,6 +497,9 @@ lambda_parse_res parse_lambda_term(std::span<lambda_token> tokens) {
 
 	if (tokens[0].t == CombTok)
 		return { true, false, new term(tokens[0].Comb), tokens.subspan(1) };
+
+	if (tokens[0].t == BoolTok)
+		return { true, false, new term(tokens[0].Bool), tokens.subspan(1) };
 
 	if (tokens[0].t == InfixCombTok)
 		return { true, true, new term(tokens[0].Comb), tokens.subspan(1) };

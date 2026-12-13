@@ -1,0 +1,7 @@
+// pair :: a -> b -> Pair a b
+let pair = a.b. (c. c a b)
+
+// first :: Pair a b -> a
+let first = p. p true
+// second :: Pair a b -> b
+let second = p. p false
