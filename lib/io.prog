@@ -7,14 +7,19 @@
 
 let foldr = f.r. xs. xs (a.b.c. f a c) r
 
+// getstr :: IO (list char)
 // putstr :: list char -> IO ()
+let getstr = Y getstr. getchar >>= (c. ((c == ' ') true (c == '\n')) nil (getstr >>= (cs. cons c cs)))
 let putstr = foldr (e.r. (putchar e) >> r) return
 
 // echoline :: IO ()
-let echoline = Y echo. getchar >>= (c. (c == 10) return (putchar c >> echo))
-
 // getline :: IO (list char)
-let getline = Y getline. getchar >>= (c. (c == 10) nil (getline >>= (cs. cons c cs)))
-
 // putline :: list char -> IO ()
+let echoline = Y echo. getchar >>= (c. (c == '\n') return (putchar c >> echo))
+let getline = Y getline. getchar >>= (c. (c == '\n') nil (getline >>= (cs. cons c cs)))
 let putline = cs. putstr cs >> (putchar 10)
+
+// getint :: IO Int
+// putint :: Int -> IO ()
+let getint = (getint. getchar >>= (c. (c == '-') (getint 0 >>= (i. 0 - i)) (((c >= '0') (c <= '9') false) (getint (c - '0')) 0))) (Y getint.x. getchar >>= (c. ((c >= '0') (c <= '9') false) (getint ((x * 10) + (c - '0'))) x))
+let putint = (putint.x. (x == 0) (putchar '0') (putint x)) (Y putint.x. (x < 0) (putchar '-' >> putint (0 - x)) ((x == 0) return (putint (x / 10) >> putchar ('0' + (x % 10)))))
