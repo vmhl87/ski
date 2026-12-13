@@ -5,21 +5,16 @@
 // [getchar] :: IO char
 // [putchar] :: char -> IO ()
 
-// list a : nil | cons a (list a)
-let nil = f.r. r
-let cons = x.xs. f.r. f x (xs f r) xs
-let foldr = f.r. xs. xs (a.b.c. f a b) r
+let foldr = f.r. xs. xs (a.b.c. f a c) r
 
 // putstr :: list char -> IO ()
-let putstr = foldr (e.r. ([putchar] e) >> r) [return]
-
-let rec = f. (x.f(x x)) (x.f(x x))
+let putstr = foldr (e.r. (putchar e) >> r) return
 
 // echoline :: IO ()
-let echoline = rec echo. [getchar] >>= (c. (c == 10) [return] ([putchar] c >> echo))
+let echoline = Y echo. getchar >>= (c. (c == 10) return (putchar c >> echo))
 
 // getline :: IO (list char)
-let getline = rec getline. [getchar] >>= (c. (c == 10) nil (getline >>= (cs. cons c cs)))
+let getline = Y getline. getchar >>= (c. (c == 10) nil (getline >>= (cs. cons c cs)))
 
 // putline :: list char -> IO ()
-let putline = cs. putstr cs >> ([putchar] 10)
+let putline = cs. putstr cs >> (putchar 10)

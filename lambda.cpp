@@ -95,39 +95,14 @@ struct term {
 	}
 
 	term(std::string_view s) {
-		static term *SKS = new term(new term(S),
-			new term(new term(K), new term(S)));
-		static term *SKK = new term(new term(S),
-			new term(new term(K), new term(K)));
-		static term *SKSKS = new term(new term(S),
-			new term(new term(K), SKS));
-		static term *SKSKSKS = new term(new term(S),
-			new term(new term(K), SKSKS));
-		static term *SKSKK = new term(new term(S),
-			new term(new term(K), SKK));
-		static term *SKSIK = new term(new term(
-			new term(S), new term(new term(K),
-				new term(new term(S), new term(I)))),
-			new term(K));
-		static term *KSKKK = new term(new term(K),
-			new term(SKK, new term(K)));
-		static term *cons = new term(new term(
-				new term(S),
-				new term(SKS,
-				new term(SKSKS,
-				new term(SKSKSKS,
-				new term(SKS,
-				new term(SKSKS,
-				new term(SKSKK, SKSIK))))))
-			), KSKKK);
-
 		if (s.length() == 0) {
-			t = Application;
-			left = new term(K);
-			right = new term(I);
+			t = Comb;
+			left = NULL;
+			right = NULL;
+			d.Comb = Nil;
 		} else {
 			t = Application;
-			left = new term(cons, new term((int) s[0]));
+			left = new term(new term(Cons), new term((int) s[0]));
 			right = new term(s.substr(1));
 		}
 	}
@@ -402,16 +377,10 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 			case StrTok:
 				if (c == '.') {
 					token.t = ArgTok;
-					if (token.str == "S") return empty;
-						// invalid lambda argument name (SKI)
-					if (token.str == "K") return empty;
-						// invalid lambda argument name (SKI)
-					if (token.str == "I") return empty;
-						// invalid lambda argument name (SKI)
-					if (token.str == "true") return empty;
-						// invalid lambda argument name (SKI)
-					if (token.str == "false") return empty;
-						// invalid lambda argument name (SKI)
+					for (int j=0; j<static_cast<int>(END); j++) {
+						std::string J = print(static_cast<symbol_t>(j));
+						if (token.str == J) return empty;
+					}
 					if (token.str.length() == 0 || !is_alpha(token.str[0]))
 						return empty;
 					for (int i=1; i<token.str.length(); i++)
@@ -433,18 +402,17 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 						break;
 					}
 				} else if (c == '(' || c == ')' || is_whitespace(c)) {
-					token.t = VarTok;
-					if (token.str == "S")
-						token.str = "", token.t = CombTok, token.Comb = S;
-					if (token.str == "K")
-						token.str = "", token.t = CombTok, token.Comb = K;
-					if (token.str == "I")
-						token.str = "", token.t = CombTok, token.Comb = I;
+					token.t = CombTok;
 					if (token.str == "true")
 						token.str = "", token.t = BoolTok, token.Bool = true;
 					if (token.str == "false")
 						token.str = "", token.t = BoolTok, token.Bool = false;
-					if (token.t != VarTok) {
+					token.Comb = None;
+					for (int j=0; j<static_cast<int>(END); j++) {
+						std::string J = print(static_cast<symbol_t>(j));
+						if (token.str == J) token.Comb = static_cast<symbol_t>(j);
+					}
+					if (token.t == BoolTok || token.Comb != None) {
 						token.str = "";
 						tokens.push_back(copy(token));
 						if (c == '(') {
@@ -457,6 +425,7 @@ std::vector<lambda_token> lambda_tokenize_str(std::string Str) {
 						token.t = NoneTok;
 						break;
 					}
+					token.t = VarTok;
 					if (token.str.length() == 0) return empty;
 					if (token.str[0] == ',') token.t = InfixVarTok,
 						token.str = token.str.substr(1);

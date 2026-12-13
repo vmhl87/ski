@@ -6,23 +6,30 @@ enum symbol_t {
 	S,
 	K,
 	I,
+	Y,
+// arithmetic
 	Integer,
 	Plus,
 	Minus,
 	Times,
 	Divide,
 	Mod,
+// comparison
 	Less,
 	LessEq,
 	Equal,
 	NotEq,
 	GreaterEq,
 	Greater,
+// monadic IO
 	Bind,
 	Then,
 	Return,
 	GetChar,
 	PutChar,
+// list monoid
+	Nil,
+	Cons,
 	END,
 };
 
@@ -101,6 +108,7 @@ namespace PRINT_SKI {
 		if (s == S) return "S";
 		else if (s == K) return "K";
 		else if (s == I) return "I";
+		else if (s == Y) return "Y";
 		else if (s == Plus) return "[+]";
 		else if (s == Minus) return "[-]";
 		else if (s == Times) return "[*]";
@@ -114,9 +122,11 @@ namespace PRINT_SKI {
 		else if (s == Greater) return "[>]";
 		else if (s == Bind) return "[>>=]";
 		else if (s == Then) return "[>>]";
-		else if (s == Return) return "[return]";
-		else if (s == GetChar) return "[getchar]";
-		else if (s == PutChar) return "[putchar]";
+		else if (s == Return) return "return";
+		else if (s == GetChar) return "getchar";
+		else if (s == PutChar) return "putchar";
+		else if (s == Nil) return "nil";
+		else if (s == Cons) return "cons";
 		else return "{??}";
 	}
 
@@ -322,6 +332,12 @@ node_t reduce(node_t n) {
 		return n;
 	}
 
+	if (n->left->s == Y) {
+		std::memcpy(n, reduce(new_node(n->right,
+			new_node(new_node(Y), n->right))), sizeof(node));
+		return n;
+	}
+
 	if (n->left->s == PutChar) {
 		reduce(n->right);
 		if (n->right->s == Integer) {
@@ -338,6 +354,11 @@ node_t reduce(node_t n) {
 			return n;
 		}
 
+		if (n->left->left->s == Nil) {
+			std::memcpy(n, reduce(n->right), sizeof(node));
+			return n;
+		}
+
 		if (n->left->left->s == Bind) {
 			node_t a = reduce(clone(n->left->right));
 			node_t ab = n->right;
@@ -351,17 +372,34 @@ node_t reduce(node_t n) {
 			return n;
 		}
 
-		if (n->left->left->s == None && n->left->left->left->s == S) {
-			node_t x = n->left->left->right;
-			node_t y = n->left->right;
-			node_t z = n->right;
+		if (n->left->left->s == None) {
+			if (n->left->left->left->s == S) {
+				node_t x = n->left->left->right;
+				node_t y = n->left->right;
+				node_t z = n->right;
 
-			std::memcpy(n, reduce(new_node(
-				x->s == None && x->left->s == K ? x->right : new_node(x, z),
-				y->s == None && y->left->s == K ? y->right : new_node(y, z)
-			)), sizeof(node));
+				std::memcpy(n, reduce(new_node(
+					x->s == None && x->left->s == K ? x->right : new_node(x, z),
+					y->s == None && y->left->s == K ? y->right : new_node(y, z)
+				)), sizeof(node));
 
-			return n;
+				return n;
+			}
+
+			if (n->left->left->left->s == None) {
+				if (n->left->left->left->left->s == Cons) {
+					node_t x = n->left->left->left->right;
+					node_t xs = n->left->left->right;
+					node_t f = n->left->right;
+					node_t r = n->right;
+
+					std::memcpy(n, reduce(new_node(
+						new_node(new_node(f, x), xs), new_node(new_node(xs, f), r)
+					)), sizeof(node));
+
+					return n;
+				}
+			}
 		}
 
 #define OP(sym, oper) \

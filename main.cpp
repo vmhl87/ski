@@ -233,7 +233,8 @@ int main(int argc, char **argv) {
 		auto t2 = std::chrono::steady_clock::now();
 		reduce(expr);
 		auto t3 = std::chrono::steady_clock::now();
-		std::cout << print(expr) << '\n';
+		if (expr != NULL && expr->s != Return) std::cout << print(expr);
+		std::cout << '\n';
 
 		{
 			auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -276,7 +277,8 @@ int main(int argc, char **argv) {
 		auto t3 = std::chrono::steady_clock::now();
 		expr = reduce(expr);
 		auto t4 = std::chrono::steady_clock::now();
-		std::cout << print(expr) << '\n';
+		if (expr != NULL && expr->s != Return) std::cout << print(expr);
+		std::cout << '\n';
 
 		{
 			auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
