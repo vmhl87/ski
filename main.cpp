@@ -357,7 +357,7 @@ int main(int argc, char **argv) {
 				if (expr != NULL)
 					for (const auto& [v, e] : context | std::views::reverse)
 						if (uses_var(expr_lam, v))
-							expr = new_node(expr, clone(e));
+							expr = new_node(expr, clone_nr(e));
 				context.push_back({ varname, reduce(expr, false) });
 				continue;
 			}
@@ -373,7 +373,7 @@ int main(int argc, char **argv) {
 
 		if (expr != NULL)
 			for (const auto& [v, e] : context | std::views::reverse)
-				if (uses_var(expr_lam, v)) expr = new_node(expr, clone(e));
+				if (uses_var(expr_lam, v)) expr = new_node(expr, clone_nr(e));
 
 		expr = reduce(expr, true);
 		if (expr == NULL || expr->s != Return)
