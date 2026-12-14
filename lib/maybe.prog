@@ -1,17 +1,11 @@
 // Maybe a : None | Just a
-let just = x.f. f true x
-let none = f. f false 0
+let none = n.j.n
+let just = a. (n.j. j a)
 
 // isJust :: Maybe a -> Bool
 // isNone :: Maybe a -> Bool
-let isJust = x. x true
-let isNone = x. (x true) false true
+let isNone = m. m true (a.false)
+let isJust = m. m false (a.true)
 
 // bindMaybe :: Maybe a -> (a -> Maybe b) -> Maybe b
-let bindMaybe = x.f. (isJust x) (f (x false)) none
-
-let just = x.f. f true x
-let none = f. f false 0
-let isJust = x. x true
-let isNone = x. (x true) false true
-let bindMaybe = x.f. (isJust x) (f (x false)) none
+let bindMaybe = x.f. x none f

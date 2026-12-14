@@ -1,64 +1,45 @@
-// Prelude
+// basic IO
 let foldr = f.r. xs. xs (a.b.c. f a c) r
 let putstr = foldr (e.r. (putchar e) >> r) return
 
 
 // Tree a = Fork (Tree a) (Tree a) | Leaf a
-let fork = a.b. (f. f false a b)
-let leaf = a. (f. f true a I)
-
-// Tree a -> bool
-let is_leaf = t. (t (f.a.b.f))
-
-// Tree a -> a
-let fork_left = t. t (f.a.b.a)
-let fork_right = t. t (f.a.b.b)
-let leaf_val = t. t (f.a.b.a)
+let fork = a.b. (f.l. f a b)
+let leaf = a. (f.l. l a)
 
 // put_tree :: Tree a -> IO ()
-let put_tree = Y put_tree.t. (is_leaf t) (putchar (leaf_val t)) ((put_tree (fork_left t)) >> putchar ' ' >> (put_tree (fork_right t)))
+let put_tree = Y put_tree.t. t (l.r. put_tree l >> putchar ' ' >> put_tree r) (v. putchar v)
 
 
 // Ctx a = Top | Left (Ctx a) (Tree a) | Right (Tree a) (Ctx a)
-let top_ctx = f. true
-let left_ctx = c.t. (f. f true c t)
-let right_ctx = t.c. (f. f false c t)
-
-// Ctx a -> bool
-let is_top = c. c (f.c.t.false)
-let is_left = c. (is_top c) false (c (f.c.t.f))
-let is_right = c. (is_top c) false ((c (f.c.t.f)) false true)
-
-// Ctx a -> Tree a
-let get_tree = c. c (f.c.t.t)
-let get_ctx = c. c (f.c.t.c)
+let top_ctx = o.l.r. o
+let left_ctx = c.t. (o.l.r. l c t)
+let right_ctx = t.c. (o.l.r. r t c)
 
 // put_ctx :: Ctx a -> IO ()
-let put_ctx = Y put_ctx.c. (is_top c) (putstr "Top") ((is_left c) (putstr "L (" >> put_ctx (get_ctx c) >> putstr ") " >> put_tree (get_tree c)) (putstr "R " >> put_tree (get_tree c) >> putstr " (" >> put_ctx (get_ctx c) >> putchar ')'))
+let put_ctx = Y put_ctx.c. c (putstr "Top") (ctx.t. putstr "L (" >> put_ctx ctx >> putstr ") " >> put_tree t) (t.ctx. putstr "R " >> put_tree t >> putstr " (" >> put_ctx ctx >> putchar ')')
 
 
-// Loc a = pair (Tree a) (Ctx a)
-let pair = a.b. (c. c a b)
-let first = p. p true
-let second = p. p false
+// Loc a = Loc (Tree a) (Ctx a)
+let loc = t.c. (l. l t c)
 
 // put_loc :: Loc a -> IO ()
-let put_loc = l. put_tree (first l) >> putstr " -- " >> put_ctx (second l)
+let put_loc = l. l (t.c. put_tree t >> putstr " -- " >> put_ctx c)
 
 // left :: Loc a -> Loc a
-let left = l. (t.c. (is_leaf t) l (pair (fork_left t) (left_ctx c (fork_right t)))) (first l) (second l)
+let left = l. l (t.c. t (fl.fr. loc fl (left_ctx c fr)) l)
 
 // right :: Loc a -> Loc a
-let right = l. (t.c. (is_leaf t) l (pair (fork_right t) (right_ctx (fork_left t) c))) (first l) (second l)
+let right = l. l (t.c. t (fl.fr. loc fr (right_ctx fl c)) l)
 
 // top :: Tree a -> Loc a
-let top = t. pair t top_ctx
+let top = t. loc t top_ctx
 
 // up :: Loc a -> Loc a
-let up = l. (t.c. (is_left c) (pair (fork t (get_tree c)) (get_ctx c)) ((is_right c) (pair (fork (get_tree c) t) (get_ctx c)) l)) (first l) (second l)
+let up = l. l (t.c. c l (ct.tr. loc (fork t tr) ct) (tr.ct. loc (fork tr t) ct))
 
 // upmost :: Loc a -> Loc a
-let upmost = Y upmost.l. (t.c. (is_top c) l (upmost (up l))) (first l) (second l)
+let upmost = Y upmost.l. l (t.c. c l (a.b. upmost (up l)) (a.b. upmost (up l)))
 
 // modify :: Loc a -> (Tree a -> Tree a) -> Loc a
-let modify = l.f. (t.c. pair (f t) c) (first l) (second l)
+let modify = l.f. l (t.c. loc (f t) c)
