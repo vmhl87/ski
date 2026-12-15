@@ -3,6 +3,7 @@
 
 enum symbol_t {
 	None,
+	Unit,
 	S,
 	K,
 	I,
@@ -21,10 +22,10 @@ enum symbol_t {
 	NotEq,
 	GreaterEq,
 	Greater,
-// monadic IO
+// sequence monad
 	Bind,
 	Then,
-	Return,
+// IO
 	GetChar,
 	PutChar,
 	PeekChar,
@@ -135,7 +136,7 @@ namespace PRINT_SKI {
 		else if (s == Greater) return "[>]";
 		else if (s == Bind) return "[>>=]";
 		else if (s == Then) return "[>>]";
-		else if (s == Return) return "return";
+		else if (s == Unit) return "()";
 		else if (s == GetChar) return "getchar";
 		else if (s == PutChar) return "putchar";
 		else if (s == PeekChar) return "peekchar";
@@ -145,7 +146,7 @@ namespace PRINT_SKI {
 	}
 
 	std::string print_2(symbol_t s) {
-		if (s == Return) return "[return]";
+		if (s == Unit) return "()";
 		else if (s == GetChar) return "[getchar]";
 		else if (s == PutChar) return "[putchar]";
 		else if (s == PeekChar) return "[peekchar]";
@@ -239,7 +240,7 @@ namespace PARSE_SKI {
 			} else if (str[i] == ')') {
 				i++;
 				if (st.size()) {
-					if (root == nil) return nil;
+					if (root == nil) root = new_node(Unit);
 					node_t right = root;
 					root = new_node(st.back(), right);
 					st.pop_back();
@@ -388,7 +389,7 @@ node_t reduce(node_t n, bool IO) {
 		if (n->right->s == Integer) {
 			if (IO) {
 				std::cout << (char) n->right->val;
-				n->s = Return;
+				n->s = Unit;
 				n->reduced = true;
 				return n;
 			} else {

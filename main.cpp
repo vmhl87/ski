@@ -233,7 +233,7 @@ int main(int argc, char **argv) {
 		auto t2 = std::chrono::steady_clock::now();
 		reduce(expr, true);
 		auto t3 = std::chrono::steady_clock::now();
-		if (expr != NULL && expr->s != Return) std::cout << print(expr);
+		if (expr != NULL && expr->s != Unit) std::cout << print(expr);
 		std::cout << '\n';
 
 		{
@@ -277,7 +277,7 @@ int main(int argc, char **argv) {
 		auto t3 = std::chrono::steady_clock::now();
 		expr = reduce(expr, true);
 		auto t4 = std::chrono::steady_clock::now();
-		if (expr != NULL && expr->s != Return) std::cout << print(expr);
+		if (expr != NULL && expr->s != Unit) std::cout << print(expr);
 		std::cout << '\n';
 
 		{
@@ -358,7 +358,8 @@ int main(int argc, char **argv) {
 					for (const auto& [v, e] : context | std::views::reverse)
 						if (uses_var(expr_lam, v))
 							expr = new_node(expr, clone_nr(e));
-				context.push_back({ varname, reduce(expr, false) });
+				expr = reduce(expr, false);
+				if (expr != NULL) context.push_back({ varname, expr });
 				continue;
 			}
 		}
@@ -376,7 +377,7 @@ int main(int argc, char **argv) {
 				if (uses_var(expr_lam, v)) expr = new_node(expr, clone_nr(e));
 
 		expr = reduce(expr, true);
-		if (expr == NULL || expr->s != Return)
+		if (expr == NULL || expr->s != Unit)
 			std::cout << print(expr) << "\n\n";
 		else std::cout << '\n';
 	}

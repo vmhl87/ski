@@ -505,7 +505,7 @@ lambda_parse_res parse_lambda_term(std::span<lambda_token> tokens) {
 				parse_lambda_terms(tokens.subspan(1, idx-1));
 			if (!inner_terms.parsed) return { false, false, NULL, tokens };
 			else if (inner_terms.res == NULL)
-				return { false, false, NULL, tokens };
+				return { true, false, new term(Unit), tokens.subspan(idx+1) };
 			return { true, false, inner_terms.res, tokens.subspan(idx+1) };
 		} else return { false, false, NULL, tokens };
 	}

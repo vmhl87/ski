@@ -1,6 +1,5 @@
 // [>>=] :: IO a -> (a -> IO b) -> IO b
 // [>>] :: IO a -> IO b -> IO b
-// [return] :: IO ()
 
 // [getchar] :: IO char
 // [putchar] :: char -> IO ()
@@ -10,16 +9,16 @@ let foldr = f.r. xs. xs (a.b.c. f a c) r
 // getstr :: IO (list char)
 // putstr :: list char -> IO ()
 let getstr = Y getstr. getchar >>= (c. ((c == ' ') true (c == '\n')) nil (getstr >>= (cs. cons c cs)))
-let putstr = foldr (e.r. (putchar e) >> r) return
+let putstr = foldr (e.r. (putchar e) >> r) ()
 
 // echoline :: IO ()
 // getline :: IO (list char)
 // putline :: list char -> IO ()
-let echoline = Y echo. getchar >>= (c. (c == '\n') return (putchar c >> echo))
+let echoline = Y echo. getchar >>= (c. (c == '\n') () (putchar c >> echo))
 let getline = Y getline. getchar >>= (c. (c == '\n') nil (getline >>= (cs. cons c cs)))
 let putline = cs. putstr cs >> (putchar 10)
 
 // getint :: IO Int
 // putint :: Int -> IO ()
 let getint = (getint. peekchar >>= (c. (c == '-') (getchar >> getint 0 >>= (i. 0 - i)) (((c >= '0') (c <= '9') false) (getchar >> getint (c - '0')) 0))) (Y getint.x. peekchar >>= (c. ((c >= '0') (c <= '9') false) (getchar >> getint ((x * 10) + (c - '0'))) x))
-let putint = (putint.x. (x == 0) (putchar '0') (putint x)) (Y putint.x. (x < 0) (putchar '-' >> putint (0 - x)) ((x == 0) return (putint (x / 10) >> putchar ('0' + (x % 10)))))
+let putint = (putint.x. (x == 0) (putchar '0') (putint x)) (Y putint.x. (x < 0) (putchar '-' >> putint (0 - x)) ((x == 0) () (putint (x / 10) >> putchar ('0' + (x % 10)))))
