@@ -46,7 +46,7 @@ std::string getline_interactive(std::string prompt) {
     while (std::cin.get(c)) {
 		if (c == 0x04) {
 			std::cout << '\n';
-			return "__EOF__";
+			return "exit";
 		}
 
 		if (c == '\n') {
@@ -130,7 +130,7 @@ std::string getline_interactive(std::string prompt) {
 		std::flush(std::cout);
     }
 
-	return "__EOF__";
+	return "exit";
 }
 
 void demo() {
@@ -332,7 +332,6 @@ int main(int argc, char **argv) {
 	while (true) {
 		std::string s = getline_interactive("> ");
 
-		if (s == "__EOF__") break;
 		if (s == "exit") break;
 		if (s == "demo") {
 			demo();
