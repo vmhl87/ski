@@ -8,12 +8,12 @@ let empty = foldr (e.r. false) true
 
 let sort = Y sort.l. (empty l) nil ((x.xs. (sort (filter (a.a < x) xs)) ,app (cons x nil) ,app (sort (filter (a.a >= x) xs))) (head l) (tail l))
 
-let putstr = foldr (e.r. (putchar e) >> r) return
+let putstr = foldr (e.r. (putchar e) >> r) ()
 
 let getint = (getint. peekchar >>= (c. (c == '-') (getchar >> getint 0 >>= (i. 0 - i)) (((c >= '0') (c <= '9') false) (getchar >> getint (c - '0')) 0))) (Y getint.x. peekchar >>= (c. ((c >= '0') (c <= '9') false) (getchar >> getint ((x * 10) + (c - '0'))) x))
-let putint = (putint.x. (x == 0) (putchar '0') (putint x)) (Y putint.x. (x < 0) (putchar '-' >> putint (0 - x)) ((x == 0) return (putint (x / 10) >> putchar ('0' + (x % 10)))))
+let putint = (putint.x. (x == 0) (putchar '0') (putint x)) (Y putint.x. (x < 0) (putchar '-' >> putint (0 - x)) ((x == 0) () (putint (x / 10) >> putchar ('0' + (x % 10)))))
 
-let getints = Y getints. peekchar >>= c. (c == '\n') (getchar >> nil) (((c >= '0') (c <= '9') (c == '-')) (getint >>= int. peekchar >>= d. (d == '\n') return getchar >> getints >>= ints. cons int ints) nil)
-let putints = foldr (e.r. (putint e) >> putchar ' ' >> r) return
+let getints = Y getints. peekchar >>= c. (c == '\n') (getchar >> nil) (((c >= '0') (c <= '9') (c == '-')) (getint >>= int. peekchar >>= d. (d == '\n') () getchar >> getints >>= ints. cons int ints) nil)
+let putints = foldr (e.r. (putint e) >> putchar ' ' >> r) ()
 
 putstr "enter numbers to sort: " >> getints >>= ints. putstr "sorted: " >> putints (sort ints) >> putchar '\n'

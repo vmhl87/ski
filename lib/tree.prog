@@ -1,6 +1,6 @@
 // basic IO
 let foldr = f.r. xs. xs (a.b.c. f a c) r
-let putstr = foldr (e.r. (putchar e) >> r) return
+let putstr = foldr (e.r. (putchar e) >> r) ()
 
 
 // Tree a = Fork (Tree a) (Tree a) | Leaf a
